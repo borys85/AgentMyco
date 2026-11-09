@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# Тесты и покрытие
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+.ruff_cache/
+
+# Локальные базы и окружение
+*.db
+*.sqlite3
+data/
+.env
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store

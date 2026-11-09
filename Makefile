@@ -1,0 +1,38 @@
+.PHONY: install dev test lint format scenario serve clean
+
+install:
+	pip install -e .
+
+dev:
+	pip install -e ".[dev]"
+	pre-commit install
+
+test:
+	pytest -q
+
+cov:
+	pytest --cov=agentmesh --cov-report=term-missing
+
+lint:
+	ruff check .
+	black --check .
+
+format:
+	black .
+	ruff check . --fix
+
+scenario:
+	PYTHONPATH=src python scripts/scenario_demo.py
+
+serve:
+	uvicorn agentmesh.main:app --reload
+
+up:
+	docker compose up api
+
+up-full:
+	docker compose --profile full up
+
+clean:
+	rm -rf .pytest_cache .ruff_cache .coverage agentmesh.db scenario_demo.db
+	find . -type d -name __pycache__ -exec rm -rf {} +

@@ -1,0 +1,76 @@
+# Два режима запуска:
+#   docker compose up api                 — демо: API + SQLite + in-memory вектор (для жюри)
+#   docker compose --profile full up      — полный стек: Postgres, Redis, ChromaDB, Ollama
+#
+# Переменные берутся из .env (см. .env.example).
+
+name: agentmesh
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: agentmesh/api:0.1.0
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-sqlite+aiosqlite:///./data/agentmesh.db}
+      VECTOR_STORE: ${VECTOR_STORE:-memory}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-am_admin_demo-key}
+    volumes:
+      - api_data:/app/data
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["full"]
+    environment:
+      POSTGRES_DB: agentmesh
+      POSTGRES_USER: agentmesh
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agentmesh123}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentmesh"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["full"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  chromadb:
+    image: chromadb/chroma:latest
+    profiles: ["full"]
+    ports:
+      - "8001:8000"
+    environment:
+      IS_PERSISTENT: "TRUE"
+      ANONYMIZED_TELEMETRY: "FALSE"
+    volumes:
+      - chroma_data:/chroma/chroma
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["full"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+volumes:
+  api_data:
+  postgres_data:
+  chroma_data:
+  ollama_data:

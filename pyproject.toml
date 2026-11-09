@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentmesh"
+version = "0.1.0"
+description = "Infrastructure platform for multi-agent coordination (shared context, capability routing, RBAC, audit)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Boris", email = "borys85@example.com" }]
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.8",
+    "pydantic-settings>=2.4",
+    "sqlalchemy>=2.0.30",
+    "aiosqlite>=0.20",
+    "greenlet>=3.0",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+postgres = ["asyncpg>=0.29"]
+chroma = ["chromadb>=0.5"]
+dev = [
+    # pytest 9 пока несовместим с pytest-asyncio: фиксация проверена на 8.4.x.
+    "pytest>=8.2,<9",
+    "pytest-asyncio>=0.23,<0.25",
+    "ruff>=0.5",
+    "black>=24.4",
+    "pre-commit>=3.7",
+]
+
+[project.scripts]
+agentmesh = "agentmesh.main:run"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "C4", "SIM"]
+ignore = ["B008"]
+
+[tool.black]
+line-length = 100
+target-version = ["py310"]
