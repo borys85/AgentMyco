@@ -1,1 +1,1 @@
-"""Тесты AgentMesh."""
+"""Тесты AgentMyco."""

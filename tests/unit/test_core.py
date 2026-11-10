@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from agentmesh.core.exceptions import Unauthorized
-from agentmesh.core.security import hash_secret, issue_credentials, parse_api_key
-from agentmesh.models import Agent
-from agentmesh.services.router_service import score_agent, select_agents
+from agentmyco.core.exceptions import Unauthorized
+from agentmyco.core.security import hash_secret, issue_credentials, parse_api_key
+from agentmyco.models import Agent
+from agentmyco.services.router_service import score_agent, select_agents
 
 
 def _agent(agent_id: str, capabilities: list[str], load: float = 0.0) -> Agent:
@@ -41,7 +41,7 @@ class TestApiKeys:
 
 class TestEmbeddings:
     def test_similar_texts_are_closer_than_unrelated(self) -> None:
-        from agentmesh.vectorstore import cosine_distance, embed
+        from agentmyco.vectorstore import cosine_distance, embed
 
         query = embed("клиенты жалуются на задержку доставки")
         related = embed("задержка доставки: клиенты недовольны сроками")
@@ -49,7 +49,7 @@ class TestEmbeddings:
         assert cosine_distance(query, related) < cosine_distance(query, unrelated)
 
     def test_embedding_is_normalized_and_deterministic(self) -> None:
-        from agentmesh.vectorstore import embed
+        from agentmyco.vectorstore import embed
 
         first = embed("тестовый текст")
         second = embed("тестовый текст")
@@ -57,7 +57,7 @@ class TestEmbeddings:
         assert abs(sum(value * value for value in first) - 1.0) < 1e-9
 
     def test_empty_text_does_not_break(self) -> None:
-        from agentmesh.vectorstore import embed
+        from agentmyco.vectorstore import embed
 
         assert len(embed("")) == 256
 

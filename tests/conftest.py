@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-_TMP_DB = Path(tempfile.gettempdir()) / "agentmesh_tests.db"
+_TMP_DB = Path(tempfile.gettempdir()) / "agentmyco_tests.db"
 os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{_TMP_DB.as_posix()}"
 os.environ["VECTOR_STORE"] = "memory"
 os.environ["ADMIN_API_KEY"] = "am_admin_test-key"
@@ -26,23 +26,26 @@ ADMIN_KEY = os.environ["ADMIN_API_KEY"]
 async def clean_state() -> AsyncIterator[None]:
     """Перед каждым тестом — чистая схема БД и пустое векторное хранилище."""
 
-    from agentmesh.core.database import dispose_engine, init_db
-    from agentmesh.vectorstore import InMemoryVectorStore, set_vector_store
+    from agentmyco.core.database import dispose_engine, init_db
+    from agentmyco.services.realtime import set_hub
+    from agentmyco.vectorstore import InMemoryVectorStore, set_vector_store
 
     _TMP_DB.unlink(missing_ok=True)
     await init_db()
     set_vector_store(InMemoryVectorStore())
+    set_hub(None)
     try:
         yield
     finally:
         set_vector_store(None)
+        set_hub(None)
         await dispose_engine()
         _TMP_DB.unlink(missing_ok=True)
 
 
 @pytest.fixture
 async def session():
-    from agentmesh.core.database import get_session_factory
+    from agentmyco.core.database import get_session_factory
 
     async with get_session_factory()() as current:
         yield current
@@ -54,7 +57,7 @@ async def client():
 
     import httpx
 
-    from agentmesh.main import app
+    from agentmyco.main import app
 
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://test", timeout=30.0
