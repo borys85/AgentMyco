@@ -27,6 +27,7 @@ async def clean_state() -> AsyncIterator[None]:
     """Перед каждым тестом — чистая схема БД и пустое векторное хранилище."""
 
     from agentmyco.core.database import dispose_engine, init_db
+    from agentmyco.embeddings import set_embedder
     from agentmyco.services.realtime import set_hub
     from agentmyco.vectorstore import InMemoryVectorStore, set_vector_store
 
@@ -34,11 +35,13 @@ async def clean_state() -> AsyncIterator[None]:
     await init_db()
     set_vector_store(InMemoryVectorStore())
     set_hub(None)
+    set_embedder(None)
     try:
         yield
     finally:
         set_vector_store(None)
         set_hub(None)
+        set_embedder(None)
         await dispose_engine()
         _TMP_DB.unlink(missing_ok=True)
 

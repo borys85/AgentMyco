@@ -141,6 +141,45 @@ class ContextService:
     ) -> Sequence[ContextRecord]:
         return await self._repo.list_for_agent(agent_id, skip=skip, limit=limit)
 
+    async def reindex(self, *, batch_size: int = 64) -> int:
+        """Пересобирает векторный индекс из базы данных.
+
+        Очищает хранилище и пересчитывает векторы всех живых записей текущим
+        эмбеддером пачками. Возвращает число проиндексированных записей.
+
+        Нужна после смены ``EMBEDDING_BACKEND``: векторы разных бэкендов имеют
+        разную размерность и несопоставимы между собой.
+        """
+
+        from agentmyco.embeddings import embed_texts
+
+        await self._vectors.reset()
+        indexed = 0
+        skip = 0
+        while True:
+            records = await self._repo.list_live(skip=skip, limit=batch_size)
+            if not records:
+                break
+            vectors = await embed_texts([record.content for record in records])
+            await self._vectors.upsert_many(
+                [
+                    (
+                        record.id,
+                        record.content,
+                        vector,
+                        {
+                            "agent_id": record.agent_id,
+                            "category": record.category or "",
+                            "priority": record.priority,
+                        },
+                    )
+                    for record, vector in zip(records, vectors, strict=True)
+                ]
+            )
+            indexed += len(records)
+            skip += batch_size
+        return indexed
+
     @staticmethod
     def _can_read(principal: Principal, record: ContextRecord, readable_owners: set[str]) -> bool:
         """Проверяет ``access_control`` записи.

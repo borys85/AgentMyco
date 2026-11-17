@@ -57,3 +57,10 @@ class NoCapableAgent(AgentMycoError):
 
     status_code = 422
     code = "no_capable_agent"
+
+
+class EmbeddingBackendError(AgentMycoError):
+    """Выбранный эмбеддер недоступен: нет зависимости, модели или сервера."""
+
+    status_code = 503
+    code = "embedding_backend_unavailable"

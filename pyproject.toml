@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agentmesh"
+name = "agentmyco"
 version = "0.1.0"
 description = "Infrastructure platform for multi-agent coordination (shared context, capability routing, RBAC, audit)"
 readme = "README.md"
@@ -24,17 +24,24 @@ dependencies = [
 [project.optional-dependencies]
 postgres = ["asyncpg>=0.29"]
 chroma = ["chromadb>=0.5"]
+embeddings = ["sentence-transformers>=3.0"]
 dev = [
     # pytest 9 пока несовместим с pytest-asyncio: фиксация проверена на 8.4.x.
     "pytest>=8.2,<9",
     "pytest-asyncio>=0.23,<0.25",
+    "pytest-cov>=5.0",
     "ruff>=0.5",
     "black>=24.4",
     "pre-commit>=3.7",
 ]
 
+[project.urls]
+Homepage = "https://github.com/yourusername/AgentMyco"
+Repository = "https://github.com/yourusername/AgentMyco"
+Issues = "https://github.com/yourusername/AgentMyco/issues"
+
 [project.scripts]
-agentmesh = "agentmesh.main:run"
+agentmyco = "agentmyco.main:run"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -44,6 +51,9 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-q"
+
+[tool.coverage.run]
+source = ["agentmyco"]
 
 [tool.ruff]
 line-length = 100

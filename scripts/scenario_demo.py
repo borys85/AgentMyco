@@ -25,7 +25,7 @@ if hasattr(sys.stdout, "reconfigure"):
 os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///./scenario_demo.db")
 os.environ.setdefault("VECTOR_STORE", "memory")
 
-from agentmesh.client import AgentMeshClient, ApiError  # noqa: E402
+from agentmyco.client import AgentMycoClient, ApiError  # noqa: E402
 
 
 def step(title: str) -> None:
@@ -38,14 +38,14 @@ def reset_database() -> None:
     Имена агентов уникальны, поэтому без очистки второй запуск упал бы на 409.
     """
 
-    if os.getenv("AGENTMESH_URL"):
+    if os.getenv("AGENTMYCO_URL"):
         return
     Path("scenario_demo.db").unlink(missing_ok=True)
 
 
 async def main() -> None:
     reset_database()
-    async with AgentMeshClient(base_url=os.getenv("AGENTMESH_URL")) as mesh:
+    async with AgentMycoClient(base_url=os.getenv("AGENTMYCO_URL")) as mesh:
         step("1. Agent Registry: регистрация агентов, права выдаются по роли")
         support = await mesh.register_agent(
             name="Support Agent",

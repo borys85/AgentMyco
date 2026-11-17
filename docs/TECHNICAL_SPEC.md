@@ -1,177 +1,352 @@
-# AgentMesh — техническое задание v2 (реалистичный объём, 8 недель)
+🚀 AgentMyco: Полный план реализации для Create AI Agent Championship
 
-Версия 2 пересматривает ТЗ v1 под два ограничения: **7 оставшихся недель** и
-**оценка жюри, которое обязано запустить проект одной командой**. Разделы v1,
-не влезшие в срок, перенесены в «Вырезано из объёма» с явным указанием причины.
+📋 Обзор проекта
 
-Дата: 2026-11-05 · Статус Phase 1: **готово и проверено** (41 тест, сценарий с 2 агентами)
+AgentMyco — инфраструктурная платформа для координации мульти-агентных систем в enterprise-среде. Как мицелий соединяет деревья в лесу в единую экосистему, обмениваясь ресурсами, так AgentMyco соединяет изолированных ИИ-агентов через shared context store, capability-based routing и безопасное взаимодействие.
 
----
+📅 План реализации (8 недель до финала)
 
-## 1. Цель и позиция
+Фаза 1: Foundation (Недели 1-2)
 
-Создать работающую платформу-«нервную систему» для парка ИИ-агентов в enterprise:
-агенты видят контекст друг друга по смыслу, задачи автоматически находят исполнителей
-по компетенциям, каждый шаг контролируется правами и записывается в неизменяемый журнал.
-Всё локально (local-first), данные не покидают контур компании.
+- Набор команды (6 человек)
+- Детальное проектирование архитектуры
+- Настройка инфраструктуры (Git, CI/CD, Docker)
+- Базовый Agent Registry
+- ChromaDB Shared Context Store
+- REST API endpoints
 
-Позиционирование: **iOS для ИИ-агентов** — мы не делаем приложения, мы делаем слой,
-без которого агенты не могут работать вместе.
+Фаза 2: Core Features (Недели 3-4)
 
-### Ключевая метрика для питча
+- Task Router с capability matching
+- RBAC Permission Layer
+- Audit Logging System
+- Event-driven architecture (pub/sub)
+- Интеграция с Ollama (локальные LLM)
+- Базовый Streamlit dashboard
 
-Время координации инцидента: **2 часа → 25 минут** (кейс TechStore).
-Не заявляем «1000 rps» и «99.9% uptime» — непроверяемые цифры жюри пробивает первым
-же вопросом и теряет доверие ко всему питчу.
+Фаза 3: Advanced (Недели 5-6)
 
----
+- LangGraph workflow orchestration
+- Multi-agent demo scenarios (3-5 агентов)
+- Real-time monitoring
+- Performance optimization
+- Security hardening
+- Comprehensive testing
 
-## 2. Целевые показатели (пересмотрены)
+Фаза 4: Polish (Недели 7-8)
 
-| Метрика | v1 | v2 (реалистично) | Как проверяем |
-| --- | --- | --- | --- |
-| Latency, p95 | < 100 ms | < 150 ms на 50k контекстов | `scripts/benchmark.py` (Phase 3) |
-| Throughput | 1000 rps | 100 rps, 1 инстанс | locust, отчёт в репо |
-| Concurrent agents | 100 | 20 одновременно | сценарий нагрузки |
-| Объём контекста | 1M документов | 50 000 документов | бенчмарк Chroma |
-| Покрытие тестами | > 80% | > 80% на services/ | `pytest --cov` |
-| Запуск жюри | — | **1 команда, < 3 минут** | `docker compose up` |
+- Documentation (README, API docs, architecture diagrams)
+- Demo video (3-5 минут)
+- Pitch deck preparation
+- Load testing
+- Bug fixes
+- Final presentation rehearsal
 
-Последняя строка добавлена как официальное требование: если жюри не смогло запустить —
-остальные метрики не имеют значения.
+👥 Команда (6 человек)
 
----
+1. Team Lead / Architect (Ты - Борис)
 
-## 3. Объём работ по фазам
+Роль: Техническое лидерство, архитектурные решения, координация.
+Стек: Python, FastAPI, LangChain, Distributed Systems.
 
-### Phase 1 — Foundation. Недели 1–2. ✅ ГОТОВО
+2. Backend Developer #1 (Core Infrastructure)
 
-- Каркас проекта, `pyproject.toml`, ruff/black, CI (GitHub Actions)
-- Конфигурация через переменные окружения, SQLite по умолчанию
-- Agent Registry: регистрация, API-ключи (hash в БД), heartbeat, discovery
-- Shared Context Store: публикация, семантический поиск, метаданные, TTL, версии
-- Интерфейс `VectorStore` + две реализации: in-memory и ChromaDB
-- RBAC: роли по умолчанию, выдача/отзыв/проверка прав, middleware-зависимости
-- Audit trail (append-only) + экспорт CSV/JSON
-- Swagger UI, доменные ошибки (`{error, detail}`), прогоняемый сценарий с 2 агентами
-- 41 тест (unit + integration через ASGI)
+Роль: Разработка ядра платформы, Agent Registry, ChromaDB integration, Database schema.
+Стек: Python, FastAPI, SQLAlchemy, ChromaDB, PostgreSQL, Pydantic.
 
-Критерий приёмки пройден: API отвечает, сценарий проходит, тесты зелёные, линтер чистый.
+3. Backend Developer #2 (Orchestration & Routing)
 
-### Phase 2 — Core Features. Недели 3–4
+Роль: Task Router, Event bus (pub/sub), LangGraph workflows.
+Стек: Python, LangGraph, Redis/RabbitMQ, FastAPI, Asyncio.
 
-| Задача | Владелец | Приёмка |
-| --- | --- | --- |
-| ChromaDB по умолчанию в `--profile full`, миграция на Postgres | Backend #1 | тот же сценарий проходит с `VECTOR_STORE=chroma`, `DATABASE_URL=postgres` |
-| Alembic-миграции вместо `create_all` | Backend #1 | `alembic upgrade head` поднимает чистую схему |
-| Event bus: Redis pub/sub + in-memory fallback | Backend #2 | `context.published` триггерит подписчика; без Redis работает локально |
-| WebSocket-стрим событий для дашборда | Backend #2 | браузер видит `task.routed` в реальном времени |
-| Ollama-интеграция + fallback на mock при недоступности | AI/ML | `llm_client.generate()` отвечает за < 5 s; без Ollama — заглушка, тесты зелёные |
-| Sentence Transformers для эмбеддингов (замена hash) | AI/ML | recall@5 на тестовой выборке > 0.8 |
-| Streamlit: агенты, контекст, задачи, журнал | Frontend | 4 страницы читают живой API |
-| Скрипты сидов и бенчмарка | DevOps | `python scripts/seed.py` наливает 5 агентов и 1000 контекстов |
+4. AI/ML Engineer (LLM Integration)
 
-Ключевое решение недели 3–4: **LLM не участвует в контуре поиска и маршрутизации.**
-Она только обогащает формулировки. Тогда падение Ollama не ломает демо — частый сценарий
-на площадке выступления.
+Роль: Ollama integration, Prompt engineering, Embedding optimization, RAG.
+Стек: Ollama, Sentence Transformers, LangChain, ChromaDB.
 
-### Phase 3 — Advanced. Недели 5–6
+5. Frontend Developer (Dashboard & Visualization)
 
-| Задача | Владелец | Приёмка |
-| --- | --- | --- |
-| LangGraph: workflow «инцидент → расследование → решение» | Backend #2 | сценарий TechStore на 3 агентах проходит end-to-end |
-| Демо-сценарий на 5 агентов (Support/Analytics/Logistics/DevOps/Manager) | AI/ML + Backend #2 | один запуск, < 60 секунд, без ручных шагов |
-| Real-time дашборд: граф связей агентов, поток событий | Frontend | видно назначение задачи в момент маршрутизации |
-| Rate limiting, идемпотентность публикации | Backend #1 | повторная публикация не создаёт дублей |
-| Нагрузочный тест 100 rps / 20 агентов | DevOps | `docs/benchmarks.md` с реальными цифрами |
-| Security-проход: секреты, CORS, валидация, зависимости | DevOps | `pip-audit` + `ruff` без критичных замечаний |
+Роль: Streamlit dashboard, Agent visualization (графы связей), Real-time monitoring UI.
+Стек: Streamlit, Plotly, WebSocket, HTML/CSS/JS.
 
-### Phase 4 — Polish & Pitch. Недели 7–8
+6. DevOps / Infrastructure Engineer
 
-| Задача | Владелец | Приёмка |
-| --- | --- | --- |
-| README, архитектурная схема, ADR по 5 ключевым решениям | Team Lead | чужой человек поднимает проект по README |
-| Демо-видео 3–5 минут (запись + озвучка) | Frontend | смонтировано, работает без звука |
-| Pitch deck 10–12 слайдов | Team Lead | структура: проблема → решение → live-демо → цифры → рынок |
-| Репетиции с таймингом (не менее 5 прогонов) | Все | питч укладывается в 10 минут, 3 из 5 — без подсказок |
-| Баг-фиксы, заморозка кода за 4 дня до финала | Все | main стабилен, релизный тег |
-| План Б: видео-запись демо на случай отказа сети/Ollama | DevOps | файл готов за 2 дня до финала |
+Роль: Docker containerization, CI/CD (GitHub Actions), Monitoring (Prometheus, Grafana).
+Стек: Docker, GitHub Actions, Prometheus, Grafana, Nginx.
 
----
+📝 Техническое задание (ТЗ)
 
-## 4. Архитектура (зафиксирована)
+Цель проекта
 
-```
-        ┌──────────────── FastAPI (async) ────────────────┐
-        │  /api/v1: agents · context · tasks · perms · audit │
-        └───────┬───────────────┬───────────────┬──────────┘
-                │               │               │
-        Agent Registry    Context Service   Task Router
-                │               │               │
-        PostgreSQL/SQLite   VectorStore    capability
-        (метаданные,        (Chroma /      set cover
-         права, аудит)      in-memory)
-                                │
-                        Event bus (Redis / in-process)
-                                │
-                     Ollama (обогащение, не критический путь)
-```
+Создать production-ready инфраструктурную платформу для координации множественных ИИ-агентов в enterprise-среде с фокусом на безопасность, масштабируемость и локальную работу (без облачных зависимостей).
 
-Слои: `api` → `services` → `repositories` → БД. Векторное хранилище и события —
-адаптеры за интерфейсами, чтобы демо- и prod-режимы не различались кодом.
+Ключевые проблемы
 
----
+1. Изолированность агентов — агенты не знают друг о друге.
+2. Дублирование усилий — каждый агент собирает свои данные.
+3. Отсутствие shared memory — нет общей контекстной памяти.
+4. Безопасность — нет контроля доступа между агентами.
+5. Аудит — невозможно отследить взаимодействия.
 
-## 5. Вырезано из объёма v1 (и почему)
+Функциональные требования (API Endpoints)
 
-| Было в v1 | Статус | Причина |
-| --- | --- | --- |
-| Prometheus + Grafana + Loki + OpenTelemetry | ❌ вырезано | 4 сервиса ради наблюдаемости прототипа; жюри это не оценивает. Заменено на `/health` + audit-лог + 1 страницу метрик в Streamlit |
-| `cd.yml`, push в registry, 3 реплики | ❌ вырезано | Деплоить некуда; демо-репозиторий публичный |
-| Nginx, TLS, балансировщик | ❌ вырезано | Избыточно для одной команды-оценщика |
-| 1000 rps, 1M документов, 99.9% uptime | ❌ снижено | Невыполнимо за 7 недель и непроверяемо на хакатоне |
-| Database sharding, horizontal scaling | ❌ вырезано | Нет нагрузки, требующей шардирования |
-| RabbitMQ как альтернатива Redis | ❌ вырезан | Один брокер, иначе дублирование работы |
-| 3 сцены демо (семья / e-commerce / банк) | ⚠️ изменено | **Одна** живая сцена (TechStore, 5 агентов). Семья и банк — по одному слайду с цифрами. Три живых сценария в 10-минутный питч не влезают и удваивают риск сбоя |
-| Streamlit-дашборд: конфигуирование | ⚠️ урезано | Только мониторинг (агенты, контекст, задачи, журнал) |
-| LangGraph в Phase 1 | ⚠️ перенесён | Phase 3: без работающего роутера оркестрация нечего |
+1. Agent Registry Service: POST /api/v1/agents/register, GET /api/v1/agents/discover?capabilities=...
+2. Shared Context Store: POST /api/v1/context/publish, POST /api/v1/context/query
+3. Task Router: POST /api/v1/tasks/submit, POST /api/v1/tasks/{id}/route
+4. Permission Layer (RBAC): POST /api/v1/permissions/validate
+5. Audit System: GET /api/v1/audit/logs, GET /api/v1/audit/export
+6. Event Bus: POST /api/v1/events/publish, POST /api/v1/events/subscribe
 
-Итог: объём v1 ≈ 12–14 недель. Объём v2 = 7 недель при 6 людях без потери
-демонстрационной ценности — вырезано то, что жюри не увидит.
+Технологический стек
 
----
+- Core: Python 3.10+, FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic
+- AI/ML: LangChain, LangGraph, Ollama (local LLM), Sentence Transformers, ChromaDB
+- Infra: PostgreSQL, Redis, Docker, Docker Compose, Nginx
+- Frontend: Streamlit, Plotly, WebSocket
+- DevOps: GitHub Actions, pytest, Black, Ruff, pre-commit
 
-## 6. Риски и mitigation
+📁 Структура проекта (актуальная)
 
-| Риск | Вероятность | Ущерб | Что делаем |
-| --- | --- | --- | --- |
-| Ollama не поднялся на площадке | высокая | демо молчит | LLM вне критического пути; mock-ответ; видео-план Б |
-| Жюри не смогло запустить стек | средняя | фатален | режим «одной командой» на SQLite/in-memory проверен тестом |
-| Хеш-эмбеддинги дают слабую семантику | средняя | слабое демо | Phase 2: Sentence Transformers + метрика recall@5 |
-| Один участник выпадает | средняя | −1/6 ресурса | задачи не пересекаются по файлам; еженедельная синхронизация |
-| Разросание фич | высокая | срыв сроков | любое новое требование — только в Phase 4-лист, не в текущий спринт |
-| Секрет в репозитории | низкая | фатал для оценок по безопасности | `pre-commit` + `pip-audit`, admin-ключ только из env |
+agentmyco/
+├── .github/workflows/          # CI/CD pipelines
+├── docs/                       # TECHNICAL_SPEC.md, architecture diagrams
+├── scripts/                    # setup.sh, migrate.py, scenario_demo.py
+├── src/
+│   └── agentmyco/              # <-- Основной пакет (переименован из agentmesh)
+│       ├── __init__.py
+│       ├── main.py             # FastAPI app entry point
+│       ├── config.py           # Configuration management
+│       ├── vectorstore.py      # ChromaDB integration
+│       ├── client.py           # Ollama client
+│       ├── api/v1/             # agents.py, context.py, tasks.py, router.py...
+│       ├── core/               # database.py, exceptions.py, security.py
+│       ├── models/             # SQLAlchemy models
+│       ├── schemas/            # Pydantic schemas
+│       ├── services/           # Business logic (agent, context, router...)
+│       └── repositories/       # Data access layer
+├── tests/                      # unit, integration, e2e
+├── docker/                     # Dockerfile, docker-compose.yml
+├── .env.example
+├── pyproject.toml
+└── README.md
 
----
+1. Конфигурация (src/agentmyco/config.py)
 
-## 7. Календарь контрольных точек
+from pydantic_settings import BaseSettings
+from pydantic import Field
 
-| Дата | Рубеж | Что должно работать |
-| --- | --- | --- |
-| Неделя 2, конец | M1 ✅ | Registry + Context + Router + RBAC + audit, 41 тест |
-| Неделя 4, конец | M2 | Postgres + Chroma + Redis, Ollama, Streamlit-дашборд, 2 агента обмениваются контекстом в реальном времени |
-| Неделя 6, конец | M3 | 5 агентов на LangGraph, 100 rps, дашборд в реальном времени, security-проход |
-| Неделя 7, конец | M4 | Видео, deck, документация, заморозка кода |
-| Неделя 8 | M5 | 5 репетиций, релизный тег, план Б готов |
+class Settings(BaseSettings):
+    APP_NAME: str = "AgentMyco"
+    APP_VERSION: str = "0.1.0"
+    DEBUG: bool = False
+    
+    DATABASE_URL: str = "postgresql+asyncpg://agentmyco:agentmyco123@localhost:5432/agentmyco"
+    REDIS_URL: str = "redis://localhost:6379/0"
+    
+    CHROMADB_HOST: str = "localhost"
+    CHROMADB_PORT: int = 8000
+    CHROMADB_COLLECTION: str = "agentmyco_context"
+    
+    OLLAMA_BASE_URL: str = "http://localhost:11434"
+    OLLAMA_MODEL: str = "qwen2.5-coder:7b"
+    
+    SECRET_KEY: str = Field(..., description="JWT secret key")
+    LOG_LEVEL: str = "INFO"
 
----
+    class Config:
+        env_file = ".env"
+        case_sensitive = True
 
-## 8. Definition of Done
+settings = Settings()
 
-Изменение считается готовым, если:
 
-1. Есть тест, и он проходит (`pytest -q` — зелёные все).
-2. `ruff check .` и `black --check .` без замечаний.
-3. Публичный API-контракт описан в Swagger и попадает в `/docs`.
-4. Демо-режим (`memory` + SQLite) продолжает работать после изменения.
-5. Для эндпоинта проверено поведение без прав (ожидаем 403), а не только успешный путь.
+2. Модель агента (src/agentmyco/models/agent.py)
+
+from sqlalchemy import Column, String, DateTime, JSON, Boolean
+from sqlalchemy.sql import func
+from src.agentmyco.core.database import Base
+import uuid
+
+class Agent(Base):
+    __tablename__ = "agents"
+    
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    name = Column(String, nullable=False, unique=True)
+    capabilities = Column(JSON, nullable=False, default=list) # ["web_scraping", "data_analysis"]
+    is_active = Column(Boolean, default=True)
+    last_heartbeat = Column(DateTime(timezone=True), server_default=func.now())
+    metadata = Column(JSON, nullable=True, default=dict)
+    
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+
+3. Main FastAPI App (src/agentmyco/main.py)
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from contextlib import asynccontextmanager
+from src.agentmyco.core.database import init_db
+from src.agentmyco.api.v1.router import api_router
+from src.agentmyco.config import settings
+import logging
+
+logging.basicConfig(level=settings.LOG_LEVEL)
+logger = logging.getLogger(__name__)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    logger.info("Starting AgentMyco...")
+    await init_db()
+    logger.info("Database initialized")
+    yield
+    logger.info("Shutting down AgentMyco...")
+
+app = FastAPI(
+    title=settings.APP_NAME,
+    version=settings.APP_VERSION,
+    description="Infrastructure platform for multi-agent coordination (The Mycelium Network for AI)",
+    lifespan=lifespan
+)
+
+app.add_middleware(
+    CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"]
+)
+
+app.include_router(api_router, prefix="/api")
+
+@app.get("/health")
+async def health_check():
+    return {"status": "healthy", "version": settings.APP_VERSION}
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("src.agentmyco.main:app", host="0.0.0.0", port=8000, reload=settings.DEBUG)
+
+
+🚀 Развёртывание (Docker Compose)
+docker-compose.yml (адаптированный)
+
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: agentmyco
+      POSTGRES_USER: agentmyco
+      POSTGRES_PASSWORD: agentmyco123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  chromadb:
+    image: chromadb/chroma:latest
+    ports:
+      - "8000:8000"
+    environment:
+      - IS_PERSISTENT=TRUE
+      - ANONYMIZED_TELEMETRY=FALSE
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8000"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://agentmyco:agentmyco123@postgres:5432/agentmyco
+      - REDIS_URL=redis://redis:6379/0
+      - CHROMADB_HOST=chromadb
+      - CHROMADB_PORT=8000
+      - OLLAMA_BASE_URL=http://ollama:11434
+    depends_on:
+      - postgres
+      - redis
+      - chromadb
+      - ollama
+    volumes:
+      - ./src:/app/src
+
+volumes:
+  postgres_data:
+  ollama_data:
+
+
+🎯 Как позиционировать Demo (Стратегия для жюри)
+
+Главный месседж:
+
+"AgentMyco — это не ещё один ИИ-агент. Это операционная система и 'мицелиальная сеть' для всех агентов компании."
+
+Аналогия для питча:
+
+"Как мицелий под землёй незримо соединяет деревья в лесу, позволяя им обмениваться питательными веществами и предупреждать об опасности, так AgentMyco соединяет разрозненных ИИ-агентов. Агент поддержки 'чувствует', что аналитик уже собрал данные, а DevOps получает предупреждение до того, как случится сбой."
+
+
+Хронология инцидента (Живое демо, 10:00)
+
+10:00 — Support Agent обнаруживает проблему
+
+# Support Agent публикует контекст в сеть AgentMyco
+await agentmyco.context.publish(
+    agent_id="support_agent_001",
+    content="КРИТИЧЕСКИЙ ИНЦИДЕНТ: 47 жалоб на медленную доставку за последний час.",
+    metadata={"category": "customer_complaints", "priority": "critical", "region": "moscow"},
+    access_control=["analytics_agent", "logistics_agent", "manager_agent"]
+)
+
+
+Что делает AgentMyco: Сохраняет в ChromaDB, индексирует метаданные, проверяет RBAC, пишет в Audit Log, шлёт event в Redis.
+
+
+10:01 — Manager Agent координирует ответ
+
+# Manager Agent запрашивает контекст через семантический поиск
+context = await agentmyco.context.query(
+    agent_id="manager_agent_001",
+    query="критические проблемы с доставкой клиенты жалобы",
+    filters={"priority": "critical"},
+    n_results=5
+)
+# Ollama анализирует и создаёт задачу
+task = await agentmyco.tasks.submit(
+    task_description="Расследовать причину задержек доставки в Московском регионе",
+    required_capabilities=["data_analysis", "delivery_tracking", "system_monitoring"],
+    priority="critical"
+)
+
+
+10:02 — Task Router распределяет задачи
+
+AgentMyco находит 3-х агентов с нужными capabilities и наименьшей current_load, делегирует им задачу параллельно. Корневая причина находится за 8 минут вместо 2 часов ручной координации.
+
+📊 Бизнес-ценность (Результат и польза)
+
+Без AgentMyco компания теряет минимум 2 часа на ручную координацию, что выливается в ~1 млн рублей потерь на отменах и компенсациях за один инцидент.
+
+С AgentMyco время реакции сокращается до 25 минут. Система предотвращает потери, сохраняя ~800 000 рублей выручки за инцидент. При экстраполяции на год (2-3 инцидента в месяц) экономия составляет 20-30 млн рублей только на предотвращённых потерях, не считая улучшения клиентского опыта и полного Audit Log для регуляторов.
+
+
+🎬 AgentMyco: одна платформа — три индустрии
+
+1.🧳 Семейный отпуск: 5 личных агентов ("Билеты", "Жильё", "Документы") обмениваются данными через AgentMyco. "Билеты" нашли скидку, "Жильё" проверило даты, "Документы" подтвердили сроки паспорта. Ты получаешь одно сообщение: "Всё перепроверено, подтверждаешь?"
+2. 🛒 Интернет-магазин: Агенты Support, Analytics, Logistics и DevOps координируются через общую память, закрывая инцидент с доставкой за 25 минут вместо 2 часов.
+3. 🏦 Коммерческий банк: Local-first архитектура через Ollama. Агенты KYC, Risk Profiling и External Intelligence собирают досье на дроп-сеть за 40 минут вместо 3-5 дней, не отправляя ни байта данных за пределы контура банка.
+
+Главный вывод: Меняется только масштаб. Мы не делаем «ещё одного чат-бота». Мы строим горизонтальную платформу, куда индустрии подключаются как плагины.
+
+

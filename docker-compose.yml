@@ -4,18 +4,18 @@
 #
 # Переменные берутся из .env (см. .env.example).
 
-name: agentmesh
+name: agentmyco
 
 services:
   api:
     build:
       context: .
       dockerfile: Dockerfile
-    image: agentmesh/api:0.1.0
+    image: agentmyco/api:0.1.0
     ports:
       - "8000:8000"
     environment:
-      DATABASE_URL: ${DATABASE_URL:-sqlite+aiosqlite:///./data/agentmesh.db}
+      DATABASE_URL: ${DATABASE_URL:-sqlite+aiosqlite:///./data/agentmyco.db}
       VECTOR_STORE: ${VECTOR_STORE:-memory}
       ADMIN_API_KEY: ${ADMIN_API_KEY:-am_admin_demo-key}
     volumes:
@@ -26,15 +26,15 @@ services:
     image: postgres:16-alpine
     profiles: ["full"]
     environment:
-      POSTGRES_DB: agentmesh
-      POSTGRES_USER: agentmesh
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agentmesh123}
+      POSTGRES_DB: agentmyco
+      POSTGRES_USER: agentmyco
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agentmyco123}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U agentmesh"]
+      test: ["CMD-SHELL", "pg_isready -U agentmyco"]
       interval: 10s
       timeout: 5s
       retries: 5

@@ -17,6 +17,7 @@ from agentmyco.api.v1.router import api_router
 from agentmyco.config import get_settings
 from agentmyco.core.database import dispose_engine, init_db
 from agentmyco.core.exceptions import AgentMycoError
+from agentmyco.embeddings import get_embedder
 
 settings = get_settings()
 
@@ -30,12 +31,42 @@ logger = logging.getLogger("agentmyco")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info(
-        "Запуск AgentMyco %s (vector_store=%s)", settings.app_version, settings.vector_store
+        "Запуск AgentMyco %s (vector_store=%s, embedding=%s)",
+        settings.app_version,
+        settings.vector_store,
+        get_embedder().describe(),
     )
     await init_db()
+    await rebuild_index_on_startup()
     yield
     await dispose_engine()
     logger.info("AgentMyco остановлен")
+
+
+async def rebuild_index_on_startup() -> None:
+    """Восстанавливает in-memory индекс из БД.
+
+    Векторы in-memory хранилища живут только в памяти процесса, поэтому после
+    рестарта семантический поиск молча возвращал бы пустой список при наличии
+    записей в базе. Для ChromaDB шаг пропускается: индекс персистентный.
+
+    Сбой эмбедера не должен валить весь сервер: логируем и продолжаем,
+    запросы поиска тогда ответят понятным 503.
+    """
+
+    if not settings.reindex_on_startup or settings.vector_store != "memory":
+        return
+
+    from agentmyco.core.database import get_session_factory
+    from agentmyco.services.context_service import ContextService
+
+    try:
+        async with get_session_factory()() as session:
+            indexed = await ContextService(session).reindex()
+        if indexed:
+            logger.info("Векторный индекс восстановлен из БД: %d записей", indexed)
+    except AgentMycoError as error:
+        logger.error("Индекс не восстановлен: %s", error.message)
 
 
 def create_app() -> FastAPI:
@@ -69,6 +100,7 @@ def create_app() -> FastAPI:
             "status": "healthy",
             "version": settings.app_version,
             "vector_store": settings.vector_store,
+            "embedding_backend": settings.embedding_backend,
         }
 
     app.include_router(api_router)

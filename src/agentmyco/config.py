@@ -34,6 +34,19 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "qwen2.5-coder:7b"
 
+    # Эмбеддинги: выбор бэкенда переключает способ векторизации текста.
+    # hash      — без зависимостей (дефолт для CI/демо);
+    # sentence-transformers — локальная модель (1-я загрузка ~200 МБ);
+    # ollama    — векторизация через локальный Ollama (модель должна быть загружена).
+    embedding_backend: Literal["hash", "sentence-transformers", "ollama"] = "hash"
+    embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+    ollama_embedding_model: str = "nomic-embed-text"
+    embedding_cache_size: int = 2048
+
+    # In-memory хранилище теряет векторы при рестарте, поэтому индекс собирается
+    # из БД на старте. Для ChromaDB не требуется (индекс персистентный).
+    reindex_on_startup: bool = True
+
     # Безопасность. В демо-режиме допускается ключ по умолчанию.
     secret_key: str = "dev-secret-change-me"
     admin_api_key: str = "am_admin_demo-key"

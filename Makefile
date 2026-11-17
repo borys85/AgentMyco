@@ -11,7 +11,7 @@ test:
 	pytest -q
 
 cov:
-	pytest --cov=agentmesh --cov-report=term-missing
+	pytest --cov=agentmyco --cov-report=term-missing
 
 lint:
 	ruff check .
@@ -25,7 +25,7 @@ scenario:
 	PYTHONPATH=src python scripts/scenario_demo.py
 
 serve:
-	uvicorn agentmesh.main:app --reload
+	uvicorn agentmyco.main:app --reload
 
 up:
 	docker compose up api
@@ -34,5 +34,5 @@ up-full:
 	docker compose --profile full up
 
 clean:
-	rm -rf .pytest_cache .ruff_cache .coverage agentmesh.db scenario_demo.db
+	rm -rf .pytest_cache .ruff_cache .coverage agentmyco.db scenario_demo.db
 	find . -type d -name __pycache__ -exec rm -rf {} +

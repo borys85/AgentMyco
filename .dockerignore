@@ -1,0 +1,26 @@
+# .dockerignore
+.git
+.github
+.idea
+.vscode
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.log
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite3
+data/
+tests/
+scripts/
+docs/
+Makefile
+.pre-commit-config.yaml
