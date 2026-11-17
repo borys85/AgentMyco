@@ -1,0 +1,104 @@
+"""AgentMyco Dashboard — Streamlit UI.
+
+Запуск:
+    streamlit run src/dashboard/app.py
+
+Перед запуском поднимите API-сервер:
+    agentmyco   # или uvicorn agentmyco.main:app --reload
+"""
+
+from __future__ import annotations
+
+import streamlit as st
+
+# --- Page config (must be first st call) ---
+st.set_page_config(
+    page_title="AgentMyco Dashboard",
+    page_icon="🤖",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+
+def _init_session_state() -> None:
+    defaults = {
+        "api_base": "http://127.0.0.1:8000",
+        "admin_key": "am_admin_demo-key",
+    }
+    for key, value in defaults.items():
+        if key not in st.session_state:
+            st.session_state[key] = value
+
+
+_init_session_state()
+
+
+def _sidebar() -> None:
+    with st.sidebar:
+        st.title("⚙️ Настройки")
+
+        api_base = st.text_input(
+            "API Base URL",
+            value=st.session_state.get("api_base", "http://127.0.0.1:8000"),
+            help="Адрес запущенного сервера AgentMyco",
+        )
+        if api_base:
+            st.session_state["api_base"] = api_base.rstrip("/")
+
+        admin_key = st.text_input(
+            "Admin API Key",
+            value=st.session_state.get("admin_key", "am_admin_demo-key"),
+            type="password",
+            help="Bootstrap-ключ администратора (X-API-Key)",
+        )
+        st.session_state["admin_key"] = admin_key
+
+        st.divider()
+
+        # Health check
+        from dashboard.api_client import health_check
+
+        health = health_check()
+        if health:
+            backend = health.get("embedding_backend", "?")
+            store = health.get("vector_store", "?")
+            st.success(f"Сервер: {health.get('status', '?')} v{health.get('version', '?')}")
+            st.caption(f"Вектор: {store} | Эмбеддер: {backend}")
+        else:
+            st.error("Сервер недоступен. Запустите `agentmyco` или `uvicorn agentmyco.main:app`.")
+
+        st.divider()
+
+        # Navigation
+        page = st.radio(
+            "Навигация",
+            ["🤖 Agents", "📚 Context", "📋 Tasks", "📜 Audit"],
+            label_visibility="collapsed",
+        )
+
+    return page
+
+
+def main() -> None:
+    page = _sidebar()
+
+    if page == "🤖 Agents":
+        from dashboard.agents import render
+
+        render()
+    elif page == "📚 Context":
+        from dashboard.context import render
+
+        render()
+    elif page == "📋 Tasks":
+        from dashboard.tasks import render
+
+        render()
+    elif page == "📜 Audit":
+        from dashboard.audit import render
+
+        render()
+
+
+if __name__ == "__main__":
+    main()

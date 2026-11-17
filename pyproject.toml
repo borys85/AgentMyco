@@ -25,6 +25,7 @@ dependencies = [
 postgres = ["asyncpg>=0.29"]
 chroma = ["chromadb>=0.5"]
 embeddings = ["sentence-transformers>=3.0"]
+dashboard = ["streamlit>=1.30", "pandas>=2.0"]
 dev = [
     # pytest 9 пока несовместим с pytest-asyncio: фиксация проверена на 8.4.x.
     "pytest>=8.2,<9",
@@ -42,6 +43,7 @@ Issues = "https://github.com/yourusername/AgentMyco/issues"
 
 [project.scripts]
 agentmyco = "agentmyco.main:run"
+agentmyco-dashboard = "dashboard.app:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
