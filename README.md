@@ -1,4 +1,4 @@
-# AgentMesh
+# AgentMyco
 
 Инфраструктурная платформа координации ИИ-агентов для enterprise: общий семантический
 контекст, маршрутизация задач по возможностям, RBAC и неизменяемый аудит.
@@ -21,17 +21,23 @@
 ```bash
 pip install -e .[dev]
 
-# 1. Прогонять сценарий с двумя агентами (сервер поднимать не нужно)
+# 1. Сценарий с двумя агентами (сервер поднимать не нужно)
 python scripts/scenario_demo.py
 
-# 2. Либо поднять HTTP-сервер и открыть документацию
-agentmesh                       # или: uvicorn agentmesh.main:app --reload
+# 2. Инцидент TechStore: три агента + оркестрация (Phase 3)
+python scripts/scenario_incident.py
+
+# 3. Либо поднять HTTP-сервер и открыть документацию
+agentmyco                       # или: uvicorn agentmyco.main:app --reload
 # API docs: http://localhost:8000/docs
 ```
 
 Сценарий за ~2 секунды проходит весь контур: регистрация двух агентов → публикация
 критического инцидента → отказ RBAC постороннему → семантический поиск → маршрутизация
 задачи по возможностям → результат → audit trail.
+
+`scenario_incident.py` добавляет к этому LLM-план реагирования: он работает и без
+Ollama (`LLM_BACKEND=mock` по умолчанию), а с ней план строит реальная модель.
 
 ### Через Docker
 
@@ -46,28 +52,174 @@ docker compose --profile full up   # полный стек: Postgres, Redis, Chr
 copy .env.example .env    # Windows; на Linux: cp .env.example .env
 ```
 
-| Переменная      | По умолчанию                       | Назначение                                    |
-| --------------- | ---------------------------------- | --------------------------------------------- |
-| `DATABASE_URL`  | `sqlite+aiosqlite:///./agentmesh.db` | Для продакшена: `postgresql+asyncpg://...`   |
-| `VECTOR_STORE`  | `memory`                           | `memory` (демо) или `chroma`                  |
-| `ADMIN_API_KEY` | `am_admin_demo-key`                | Bootstrap-ключ: регистрация агентов, выдача прав |
-| `OLLAMA_*`      | `localhost:11434`                  | Используется с Phase 2                        |
+| Переменная             | По умолчанию                           | Назначение                                     |
+| ---------------------- | -------------------------------------- | ---------------------------------------------- |
+| `DATABASE_URL`         | `sqlite+aiosqlite:///./agentmyco.db`   | Для продакшена: `postgresql+asyncpg://...`     |
+| `VECTOR_STORE`         | `memory`                               | `memory` (демо) или `chroma`                   |
+| `EMBEDDING_BACKEND`    | `hash`                                 | `hash` / `sentence-transformers` / `ollama`    |
+| `EMBEDDING_MODEL`      | `paraphrase-multilingual-MiniLM-L12-v2`| HuggingFace-модель для `sentence-transformers` |
+| `OLLAMA_EMBEDDING_MODEL`| `nomic-embed-text`                    | Модель Ollama для `EMBEDDING_BACKEND=ollama`   |
+| `ADMIN_API_KEY`        | `am_admin_demo-key`                    | Bootstrap-ключ: регистрация агентов, выдача прав |
+| `LLM_BACKEND`          | `mock`                                 | `mock` (демо без Ollama) или `ollama`          |
+| `LLM_MODEL`            | `qwen2.5-coder:7b`                     | Генеративная модель (отдельная от эмбеддингов) |
+| `LLM_TIMEOUT`          | `30`                                   | Жёсткий дедлайн ожидания ответа, сек          |
+| `OLLAMA_*`             | `localhost:11434`                      | Используется с Phase 2                        |
 
 ---
 
-## Что уже работает (Phase 1)
+## Эмбеддинги (Phase 2)
+
+Семантический поиск использует векторы текста. Три бэкенда переключаются одной настройкой:
+
+| Бэкенд | Что это | Когда использовать |
+|--------|---------|-------------------|
+| `hash` | Bag-of-words → хеш-проекция в 256D | Дефолт: без зависимостей и сети |
+| `sentence-transformers` | Локальная модель (HuggingFace) | Качественный поиск при наличии сети |
+| `ollama` | Локальный Ollama-сервер | Air-gapped enterprise, данные не покидают контур |
+
+```bash
+pip install -e ".[embeddings]"   # ставит sentence-transformers
+# или: ollama pull nomic-embed-text
+
+# Переключение:
+EMBEDDING_BACKEND=sentence-transformers agentmyco
+EMBEDDING_BACKEND=ollama agentmyco
+```
+
+Модель загружается лениво (первый вызов `embed()`), а не при импорте — это сохраняет быстрый запуск демо. Модельные вызовы выполняются в отдельном потоке (`asyncio.to_thread`), поэтому загрузка весов не блокирует event loop: `/health` отвечает за 36 мс даже когда модель только что считала вектор.
+
+### Замеренное качество (12 документов, 12 переформулированных запросов)
+
+| Бэкенд | top-1 | recall@3 | эмбеддинг |
+| --- | --- | --- | --- |
+| `hash` | 3/12 | 6/12 (0.50) | ~0.3 мс |
+| `ollama` (nomic-embed-text) | 3/12 | 6/12 (0.50) | ~45 мс |
+| `sentence-transformers` (paraphrase-multilingual-MiniLM-L12-v2) | 6/12 | **10/12 (0.83)** | ~680 мс |
+
+Hash-проекция ловит только пересечение слов: запрос «покупатели недовольны сроками получения заказов» она относит к мошенничеству, а не к задержке доставки. Целевая метрика ТЗ (recall > 0.8) достигается multilingual-моделью. Англоязычные модели (`nomic-embed-text`) на русском фоне не выигрывают — для русскоязычного контекста нужен multilingual чекпойнт.
+
+Повторить замеры:
+
+```bash
+python scripts/measure_retrieval.py --backends hash,sentence-transformers,ollama
+```
+
+### Смена бэкенда
+
+Векторы разных моделей несопоставимы (разная размерность и смысл), поэтому при смене `EMBEDDING_BACKEND` запускается пересборка индекса:
+
+```bash
+python scripts/reindex_embeddings.py
+```
+
+Скрипт читает контекст из БД (источник правды) и пересобирает векторный индекс. Пока пересборка не выполнена, запросы к ChromaDB с чужими векторами отвечают `503 embedding_backend_unavailable`, а не молча отдают мусор. In-memory хранилище собирается автоматически на старте сервера (`REINDEX_ON_STARTUP`).
+
+---
+
+## Оркестрация инцидентов (Phase 3)
+
+Три агента разбирают инцидент TechStore: публикация → расследование → план → маршрутизация → решение.
+
+```bash
+pip install -e ".[llm]"        # langgraph; без него те же узлы идут последовательно
+python scripts/scenario_incident.py
+```
+
+```
+инцидент ──> intake ──> investigate ──> plan ──> route ──> resolve
+             публикует   агенты ищут    LLM      роутер     исполнитель
+             в контекст   улики,        строит   подбирает  закрывает
+             и пишет      публикуют     план     набор      задачу
+             находки      находки       по уликам агентов    задачу
+```
+
+| Узел | Что делает | Ходит ли в LLM |
+| --- | --- | --- |
+| `intake` | публикует инцидент в Shared Context Store | нет |
+| `investigate` | каждый расследователь ищет по смыслу и возвращает находки в сеть | нет |
+| `plan` | `LLMClient` строит `IncidentPlan` (severity, корневая, шаги, компетенции) | **да** |
+| `route` | платформа создаёт задачу и подбирает исполнителей по capabilities | нет |
+| `resolve` | исполнитель стартует задачу, присылает результат, решение уходит в контекст | нет |
+| `escalate` | фиксирует причину эскалации в контексте и аудит-логе | нет |
+
+LLM участвует только в узле `plan`. В пути поиска и маршрутизации её нет, поэтому падение
+модели не может ни испортить выдачу улик, ни назначить неподходящего агента.
+
+### План обязан строиться и без модели
+
+`plan` возвращает `IncidentPlan` — Pydantic-схему с нормализацией «почти JSON»:
+алиасы полей (`steps`→`actions`, `priority`→`severity`), строки вместо объектов,
+`confidence` в процентах, markdown-обёртка, обрезка по лимитам.
+
+Каскад деградации, который и даёт гарантию «падение LLM не ломает демо»:
+
+1. `OllamaLLMClient` с таймаутом → при сетевой ошибке возвращает ответ `MockLLMClient`
+   с `degraded=True` и текстом причины в `error`;
+2. ответ не прошёл схему → одна переформулированная попытка (`RETRY_SUFFIX`);
+3. и она не годится → `fallback_plan`: консервативный план силами платформы,
+   severity **не понижается** (без подтверждения модели опаснее недооценить, чем
+   переоценить).
+
+Компетенции для маршрутизации модель выбирает только из реально зарегистрированных:
+выдуманные отсекает `ground_plan`, а если выбирать не из чего, берёт компетенции
+авторов улик (`ground_capabilities`, вес `1/(1+ранг)`, не более одной с автора —
+иначе агент с самым длинным списком вытесняет остальные роли).
+
+```bash
+# Демо на заглушке (Ollama не нужна):
+LLM_BACKEND=mock python scripts/scenario_incident.py
+
+# Демо на живой модели:
+LLM_BACKEND=ollama python scripts/scenario_incident.py
+
+# Приёмка ТЗ — тест проходит при выключенном Ollama:
+OLLAMA_BASE_URL=http://127.0.0.1:1 LLM_BACKEND=ollama pytest tests/integration/test_workflow.py
+```
+
+При выключенной Ollama сценарий доходит до решения и честно показывает подмену:
+
+```
+LLM деградировала   : LLMUnavailableError: Ollama недоступна по адресу http://127.0.0.1:1 ...
+источник плана      : platform; LLM-бэкенд: ollama
+нужны компетенции   : anomaly_detection, customer_communication
+- plan: severity=critical, ..., источник плана=platform, LLM=ollama+mock-fallback, уверенность=0.30
+- resolve: Support Agent закрыл задачу tsk_535a53d35398 (completed)
+```
+
+На живой `qwen2.5-coder:7b` модель сама называет компетенции логистики, и роутер
+ставит задачу на Ops-агента:
+
+```
+источник плана      : llm; LLM-бэкенд: ollama
+уверенность         : 0.90
+нужны компетенции   : transport_scheduling, warehouse_management, customer_communication
+- route: задача tsk_424da143f6ea назначена Ops Agent(transport_scheduling, warehouse_management),
+  Support Agent(customer_communication), score=0.88
+```
+
+Решение первого инцидента остаётся в общем контексте, поэтому второй инцидент
+стартует уже с этим знанием — сеть накапливает опыт, а не начинает с нуля.
+
+---
+
+## Что уже работает (Phase 1 + Phase 2 + Phase 3)
 
 | Компонент                | Статус | Где лежит                                   |
 | ------------------------ | ------ | ------------------------------------------- |
 | Agent Registry + API-ключи | готово | `services/agent_service.py`                 |
 | Discovery по capabilities | готово | там же, `GET /agents/discover`              |
 | Shared Context Store     | готово | `services/context_service.py`               |
-| Семантический поиск      | готово | `vectorstore.py` (hash-эмбеддинги, 256D)    |
+| Семантический поиск      | готово | `vectorstore.py` + `embeddings.py` (hash, sentence-transformers, ollama) |
 | Task Router              | готово | `services/router_service.py` (greedy set cover) |
 | RBAC + API-ключи         | готово | `core/security.py`, `services/permission_service.py` |
 | Audit trail              | готово | `services/audit_service.py`, экспорт CSV/JSON |
+| Event Bus (pub/sub)      | готово | `services/event_service.py`, WebSocket-поток |
 | Swagger UI               | готово | `/docs`                                     |
-| Тесты                    | 41 шт. | `tests/` (`pytest -q`)                      |
+| Streamlit Dashboard      | готово | `src/dashboard/` (4 страницы: agents, context, tasks, audit) |
+| LLM-клиент (Ollama + mock) | готово | `ai/llm_client.py` (таймаут, mock-фолбэк при сбое) |
+| Схема плана инцидента    | готово | `ai/prompts.py` (`IncidentPlan`, tolerant-парсер, grounding) |
+| Workflow «инцидент → решение» | готово | `services/workflow_service.py` (LangGraph + последовательный движок) |
+| Тесты                    | 178 шт. | `tests/` (`pytest -q`)                      |
 
 ## API
 
@@ -144,24 +296,53 @@ ChromaDB хранит только скалярные метаданные и н
 SQLite не пишет смещение часового пояса; единый формат для SQLite и Postgres
 исключает расхождения в фильтрации TTL.
 
+**6. LLM не попадает в путь поиска и маршрутизации.**
+Она вызывается ровно в одном узле графа (`plan`) и только чтобы предложить
+компетенции. Исполнителя выбирает детерминированный роутер по зарегистрированным
+возможностям агентов, поэтому ответ модели не может ни уронить демо, ни назначить
+агента, который задаче не соответствует.
+
+**7. Подмена модели всегда видна вызывающему.**
+`OllamaLLMClient` при сбое возвращает ответ заглушки, но помечает его
+`degraded=True`, пишет причину в `error`, а `source` отдаёт `ollama+mock-fallback`.
+Молча выдать детерминированную строку за результат анализа означало бы соврать про
+качество плана — и в аудит-логе, и в выводе сценария это различимо.
+
+**8. Ветки графа последовательные, а не параллельные.**
+Один `AsyncSession` SQLAlchemy не конкурентен, а параллельный опрос агентов всё
+равно писал бы находки в одну сессию. Последовательный обход даёт тот же
+результат по составу и не требует отдельной сессии на ветку.
+
 ---
 
 ## Структура
 
 ```
-src/agentmesh/
+src/agentmyco/
 ├── main.py            FastAPI app, lifespan, /health
 ├── config.py          Настройки (env / .env)
 ├── client.py          HTTP-клиент для сценариев и тестов (ASGI или по сети)
-├── vectorstore.py     VectorStore: InMemory + Chroma, hash-эмбеддинги
+├── embeddings.py      Embedder: hash / sentence-transformers / ollama
+├── vectorstore.py     VectorStore: InMemory + Chroma
 ├── core/              database, security (API-ключи), exceptions
 ├── models/            ORM: Agent, ContextRecord, Task, PermissionGrant, AuditLog
 ├── schemas/           Pydantic-схемы запросов/ответов
 ├── repositories/      Доступ к данным
-├── services/          Registry, Context, Task, Permission, Audit, Router
-└── api/v1/            agents, context, tasks, permissions, audit
-scripts/scenario_demo.py   Прогоняемый сценарий с 2 агентами
-tests/                 unit + integration (41 тест)
+├── services/          Registry, Context, Task, Permission, Audit, Router, Event, Realtime, Workflow
+├── ai/                LLM-клиент (llm_client) и схема плана (prompts)
+└── api/v1/            agents, context, tasks, permissions, audit, events
+src/dashboard/
+├── app.py             Streamlit: навигация, sidebar, health check
+├── agents.py          Страница агентов + discovery
+├── context.py         Страница контекста + семантический поиск
+├── tasks.py           Страница задач
+├── audit.py           Журнал аудита + фильтры + экспорт CSV/JSON
+└── api_client.py      Синхронный httpx-клиент
+scripts/scenario_demo.py       Прогоняемый сценарий с 2 агентами
+scripts/scenario_incident.py   Оркестрация инцидента на 3 агентах (Phase 3)
+scripts/reindex_embeddings.py  Пересборка векторного индекса при смене бэкенда
+scripts/measure_retrieval.py   Замер качества поиска
+tests/                 unit + integration (178 тестов)
 ```
 
 ## Команды разработчика
@@ -171,10 +352,36 @@ pytest -q                     # тесты
 ruff check .                  # линтер
 black .                       # форматирование
 python scripts/scenario_demo.py
+python scripts/scenario_incident.py
 ```
 
 Windows: кодировка консоли `cp1251` может искажать кириллицу в выводе —
 выполните `chcp 65001` перед запуском сценария.
+
+---
+
+## Streamlit Dashboard (Phase 2)
+
+Четыре страницы, читающие живой API через `httpx`:
+
+| Страница | Что показывает |
+|----------|---------------|
+| 🤖 Agents | Таблица агентов, статус/загрузка, discovery по capabilities |
+| 📚 Context | Семантический поиск, публикация контекста, история агента |
+| 📋 Tasks | Список задач с фильтром по статусу, карточка задачи |
+| 📜 Audit | Журнал с фильтрами (agent_id, action), экспорт CSV/JSON |
+
+```bash
+# 1. Наполнить данными и запустить API
+python scripts/scenario_demo.py
+agentmyco                          # или uvicorn agentmyco.main:app
+
+# 2. В другом терминале — дашборд
+pip install -e ".[dashboard]"
+streamlit run src/dashboard/app.py
+```
+
+В сайдбаре: URL API-сервера, admin-ключ (ввод в UI, не в код), health-check.
 
 ---
 

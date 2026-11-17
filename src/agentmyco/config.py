@@ -34,6 +34,13 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "qwen2.5-coder:7b"
 
+    # LLM для анализа инцидентов. mock — детерминированная заглушка (дефолт:
+    # демо и CI не зависят от запущенной Ollama); ollama — локальная модель.
+    # Недоступность LLM не ломает контур: llm_client обязан откатиться на mock.
+    llm_backend: Literal["mock", "ollama"] = "mock"
+    # Отдельная от OLLAMA_MODEL (эмбеддинги) генеративная модель.
+    llm_model: str = "qwen2.5-coder:7b"
+
     # Эмбеддинги: выбор бэкенда переключает способ векторизации текста.
     # hash      — без зависимостей (дефолт для CI/демо);
     # sentence-transformers — локальная модель (1-я загрузка ~200 МБ);
@@ -46,6 +53,10 @@ class Settings(BaseSettings):
     # In-memory хранилище теряет векторы при рестарте, поэтому индекс собирается
     # из БД на старте. Для ChromaDB не требуется (индекс персистентный).
     reindex_on_startup: bool = True
+
+    # Ограничения по генерации.
+    llm_timeout: float = 30.0
+    llm_max_tokens: int = 900
 
     # Безопасность. В демо-режиме допускается ключ по умолчанию.
     secret_key: str = "dev-secret-change-me"

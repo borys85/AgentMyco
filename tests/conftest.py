@@ -36,12 +36,17 @@ async def clean_state() -> AsyncIterator[None]:
     set_vector_store(InMemoryVectorStore())
     set_hub(None)
     set_embedder(None)
+    # LLM-клиент — singleton на процесс; сбрасываем, чтобы тесты не делили состояние.
+    from agentmyco.ai.llm_client import set_llm_client as _set_llm_client
+
+    _set_llm_client(None)
     try:
         yield
     finally:
         set_vector_store(None)
         set_hub(None)
         set_embedder(None)
+        _set_llm_client(None)
         await dispose_engine()
         _TMP_DB.unlink(missing_ok=True)
 

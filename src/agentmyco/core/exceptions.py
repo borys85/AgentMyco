@@ -64,3 +64,21 @@ class EmbeddingBackendError(AgentMycoError):
 
     status_code = 503
     code = "embedding_backend_unavailable"
+
+
+class LLMUnavailableError(AgentMycoError):
+    """LLM-бэкенд не ответил: таймаут, отказ соединения или неизвестная модель.
+
+    Наружу обычно не выходит — ``OllamaLLMClient`` глотает его и включает
+    mock-фолбэк, чтобы недоступность модели не останавливала демо.
+    """
+
+    status_code = 503
+    code = "llm_unavailable"
+
+
+class LLMResponseError(AgentMycoError):
+    """Ответ LLM не разбирается или не проходит схему плана."""
+
+    status_code = 502
+    code = "llm_response_invalid"
