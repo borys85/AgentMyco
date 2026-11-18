@@ -1,4 +1,4 @@
-.PHONY: install dev test lint format scenario serve clean
+.PHONY: install dev migrate revision test lint format scenario serve clean
 
 install:
 	pip install -e .
@@ -6,6 +6,13 @@ install:
 dev:
 	pip install -e ".[dev]"
 	pre-commit install
+
+migrate:
+	python scripts/migrate.py upgrade head
+
+revision:
+	@test -n "$(m)" || (echo "usage: make revision m='add table x'" && exit 1)
+	python scripts/migrate.py revision -m "$(m)"
 
 test:
 	pytest -q

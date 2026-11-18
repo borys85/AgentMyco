@@ -65,6 +65,25 @@ copy .env.example .env    # Windows; на Linux: cp .env.example .env
 | `LLM_TIMEOUT`          | `30`                                   | Жёсткий дедлайн ожидания ответа, сек          |
 | `OLLAMA_*`             | `localhost:11434`                      | Используется с Phase 2                        |
 
+### Миграции БД
+
+Схема описывается только Alembic-миграциями (`migrations/versions/`), `create_all`
+не используется: `init_db()` при старте приложения выполняет `alembic upgrade head`.
+Поэтому демо, тесты и CI не могут получить разные наборы таблиц.
+
+```bash
+make migrate                      # = alembic upgrade head
+make revision m="add table x"     # новая ревизия по разнице моделей и БД
+python scripts/migrate.py downgrade base   # откат (работает из любого каталога)
+```
+
+Проверка, что миграции и модели не разъехались: `alembic check` (в тестах —
+`tests/unit/test_migrations.py`, там же автосравнение схемы).
+
+Базу, созданную старой версией через `create_all`, приложение примет само: схема
+сверяется с моделями и помечается как `head`. Если она отличается — старт
+прервётся с понятной ошибкой, а не с «таблица уже существует».
+
 ---
 
 ## Эмбеддинги (Phase 2)
@@ -219,7 +238,8 @@ LLM деградировала   : LLMUnavailableError: Ollama недоступ�
 | LLM-клиент (Ollama + mock) | готово | `ai/llm_client.py` (таймаут, mock-фолбэк при сбое) |
 | Схема плана инцидента    | готово | `ai/prompts.py` (`IncidentPlan`, tolerant-парсер, grounding) |
 | Workflow «инцидент → решение» | готово | `services/workflow_service.py` (LangGraph + последовательный движок) |
-| Тесты                    | 178 шт. | `tests/` (`pytest -q`)                      |
+| Миграции схемы (Alembic) | готово | `migrations/`, `core/migrations.py`, `scripts/migrate.py` |
+| Тесты                    | 188 шт. | `tests/` (`pytest -q`)                      |
 
 ## API
 
@@ -342,7 +362,9 @@ scripts/scenario_demo.py       Прогоняемый сценарий с 2 аг
 scripts/scenario_incident.py   Оркестрация инцидента на 3 агентах (Phase 3)
 scripts/reindex_embeddings.py  Пересборка векторного индекса при смене бэкенда
 scripts/measure_retrieval.py   Замер качества поиска
-tests/                 unit + integration (178 тестов)
+scripts/migrate.py     Миграции из любого каталога (upgrade/downgrade/revision)
+migrations/            Alembic: env.py + ревизии схемы (источник истины)
+tests/                 unit + integration (188 тестов)
 ```
 
 ## Команды разработчика
@@ -351,6 +373,7 @@ tests/                 unit + integration (178 тестов)
 pytest -q                     # тесты
 ruff check .                  # линтер
 black .                       # форматирование
+make migrate                  # применить миграции БД
 python scripts/scenario_demo.py
 python scripts/scenario_incident.py
 ```

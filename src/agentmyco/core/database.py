@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from datetime import datetime, timezone
-from typing import Any
 
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -55,16 +54,15 @@ def get_session_factory() -> async_sessionmaker[AsyncSession]:
 
 
 async def init_db() -> None:
-    """Создаёт таблицы. Замену ему играют Alembic-миграции (Phase 2)."""
+    """Приводит схему БД к последней ревизии Alembic.
 
-    from agentmyco import models  # noqa: F401  — регистрирует модели в Base
+    ``create_all`` здесь больше не используется: схема описывается только
+    миграциями, иначе демо, тесты и CI получают разные наборы таблиц.
+    """
 
-    async with get_engine().begin() as conn:
+    from agentmyco.core.migrations import apply_migrations
 
-        def _create(sync_conn: Any) -> None:
-            Base.metadata.create_all(sync_conn)
-
-        await conn.run_sync(_create)
+    await apply_migrations(get_engine())
 
 
 async def dispose_engine() -> None:

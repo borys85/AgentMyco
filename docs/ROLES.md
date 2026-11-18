@@ -32,8 +32,10 @@
 Зона ответственности: хранилище данных, права, схемы.
 
 **Фаза 2**
-- 🔴 Alembic вместо `create_all`: `src/agentmyco/core/database.py` (функция `init_db`),
-  первая миграция = текущая схема `src/agentmyco/models/__init__.py`
+- ✅ **ВЫПОЛНЕНО** Alembic вместо `create_all`: `init_db()` выполняет `alembic upgrade head`
+  через `src/agentmyco/core/migrations.py`, ревизия-база — `migrations/versions/`
+  (схема сверена с моделями автосравнением: `tests/unit/test_migrations.py`),
+  команды `make migrate` / `make revision`
   → приёмка: `alembic upgrade head` на пустой БД, тесты зелёные
 - 🔴 Прогнать весь набор тестов на Postgres: `DATABASE_URL=postgresql+asyncpg://... pytest`
   → приёмка: зелёные 41+ тестов; SQLite остаётся дефолтом
