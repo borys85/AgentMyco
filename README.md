@@ -27,7 +27,8 @@ python scripts/scenario_demo.py
 # 2. Инцидент TechStore: три агента + оркестрация (Phase 3)
 python scripts/scenario_incident.py
 
-# 3. Либо поднять HTTP-сервер и открыть документацию
+# 3. Либо наполнить БД демо-данными и открыть дашборд
+python scripts/seed.py             # 5 агентов + 1000 контекстов
 agentmyco                       # или: uvicorn agentmyco.main:app --reload
 # API docs: http://localhost:8000/docs
 ```
@@ -239,7 +240,8 @@ LLM деградировала   : LLMUnavailableError: Ollama недоступ�
 | Схема плана инцидента    | готово | `ai/prompts.py` (`IncidentPlan`, tolerant-парсер, grounding) |
 | Workflow «инцидент → решение» | готово | `services/workflow_service.py` (LangGraph + последовательный движок) |
 | Миграции схемы (Alembic) | готово | `migrations/`, `core/migrations.py`, `scripts/migrate.py` |
-| Тесты                    | 188 шт. | `tests/` (`pytest -q`)                      |
+| Демо-данные (seed)       | готово | `seed.py`, `scripts/seed.py` (5 агентов, 1000 контекстов) |
+| Тесты                    | 196 шт. | `tests/` (`pytest -q`)                      |
 
 ## API
 
@@ -363,8 +365,9 @@ scripts/scenario_incident.py   Оркестрация инцидента на 3 
 scripts/reindex_embeddings.py  Пересборка векторного индекса при смене бэкенда
 scripts/measure_retrieval.py   Замер качества поиска
 scripts/migrate.py     Миграции из любого каталога (upgrade/downgrade/revision)
+scripts/seed.py        Демо-данные: 5 агентов + 1000 контекстов
 migrations/            Alembic: env.py + ревизии схемы (источник истины)
-tests/                 unit + integration (188 тестов)
+tests/                 unit + integration (196 тестов)
 ```
 
 ## Команды разработчика
@@ -374,6 +377,7 @@ pytest -q                     # тесты
 ruff check .                  # линтер
 black .                       # форматирование
 make migrate                  # применить миграции БД
+make seed                     # демо-данные (--reset: пересоздать)
 python scripts/scenario_demo.py
 python scripts/scenario_incident.py
 ```
@@ -395,13 +399,19 @@ Windows: кодировка консоли `cp1251` может искажать 
 | 📜 Audit | Журнал с фильтрами (agent_id, action), экспорт CSV/JSON |
 
 ```bash
+```bash
 # 1. Наполнить данными и запустить API
-python scripts/scenario_demo.py
+python scripts/seed.py             # 5 агентов + 1000 контекстов + задачи/события
 agentmyco                          # или uvicorn agentmyco.main:app
 
 # 2. В другом терминале — дашборд
 pip install -e ".[dashboard]"
 streamlit run src/dashboard/app.py
+```
+
+`seed.py` наполняет ту же БД, что и API (`DATABASE_URL`), и повторный запуск
+безопасен: если демо-данные уже есть, он ничего не дублирует. Пересоздать
+набор — `python scripts/seed.py --reset` (или `make seed-reset`).
 ```
 
 В сайдбаре: URL API-сервера, admin-ключ (ввод в UI, не в код), health-check.

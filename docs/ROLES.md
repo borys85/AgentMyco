@@ -150,7 +150,9 @@
 **Фаза 2**
 - 🔴 Проверка «одной команды»: `docker compose up api` → `/health` зелёный за < 60 секунд.
   Добавить e2e-тест в CI, который это проверяет
-- 🔴 `scripts/seed.py`: 5 агентов + 1000 контекстов для бенчмарка и красивого дашборда
+- ✅ **ВЫПОЛНЕНО** `scripts/seed.py`: 5 агентов + 1000 контекстов для бенчмарка и
+  красивого дашборда. Логика — `src/agentmyco/seed.py` (детерминированный генератор,
+  `--reset`, идемпотентный повтор), тесты — `tests/integration/test_seed.py`
 - 🟡 `--profile full`: починить Postgres/Chroma запуск, добавить healthcheck'и
 - 🟡 `pre-commit`: ruff + black + проверка секретов (detect-secrets или gitleaks)
 

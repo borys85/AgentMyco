@@ -1,4 +1,4 @@
-.PHONY: install dev migrate revision test lint format scenario serve clean
+.PHONY: install dev migrate revision seed seed-reset test lint format scenario serve clean
 
 install:
 	pip install -e .
@@ -13,6 +13,12 @@ migrate:
 revision:
 	@test -n "$(m)" || (echo "usage: make revision m='add table x'" && exit 1)
 	python scripts/migrate.py revision -m "$(m)"
+
+seed:
+	python scripts/seed.py
+
+seed-reset:
+	python scripts/seed.py --reset
 
 test:
 	pytest -q
