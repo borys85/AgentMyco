@@ -39,3 +39,117 @@ jobs:
 
       - name: Build Docker image
         run: docker build -t agentmyco/api:${{ github.sha }} .
+
+  # Приёмка «одной команды»: docker compose up api -> /health зелёный за < 60 с
+  # на пустой БД. Проверяет то, чего не видит обычный прогон тестов: миграции
+  # внутри образа, права на том /app/data и запуск под непривилегированным
+  # пользователем. Без этих проверок поломка обнаруживается только у жюри.
+  docker-e2e:
+    needs: test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker compose build api
+
+      - name: Start api on a clean database
+        run: docker compose up -d --no-build api
+
+      - name: Wait for /health (budget 60 s)
+        run: |
+          set -euo pipefail
+          start=$(date +%s)
+          for _ in $(seq 1 60); do
+            if curl -fsS --max-time 2 http://localhost:8000/health -o /tmp/health.json; then
+              elapsed=$(( $(date +%s) - start ))
+              echo "healthy after ${elapsed}s"
+              cat /tmp/health.json
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::API не стал healthy за 60 с"
+          docker compose logs --no-color api
+          exit 1
+
+      - name: Seed demo data inside the container
+        run: docker compose exec -T api agentmyco-seed
+
+      - name: Verify schema, seeding and RBAC through the API
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import urllib.request
+
+          BASE = "http://localhost:8000/api/v1"
+          HEADERS = {"X-API-Key": "am_admin_demo-key"}
+
+
+          def get(path):
+              request = urllib.request.Request(BASE + path, headers=HEADERS)
+              with urllib.request.urlopen(request, timeout=10) as response:
+                  assert response.status == 200, response.status
+                  return json.load(response)
+
+
+          agents = get("/agents")
+          tasks = get("/tasks")
+          audit = get("/audit/logs?limit=500")
+
+          # Схема создана миграциями: чтение таблиц не падает.
+          assert len(agents) == 5, agents
+          assert len(tasks) == 10, len(tasks)
+          # Audit пишется на каждое действие сервисов.
+          assert len(audit) >= 40, len(audit)
+          print(f"agents={len(agents)} tasks={len(tasks)} audit={len(audit)}")
+          PY
+
+      - name: Verify data survives a restart (volume + migrations are idempotent)
+        run: |
+          set -euo pipefail
+          docker compose restart api
+          for _ in $(seq 1 60); do
+            if curl -fsS --max-time 2 http://localhost:8000/health > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          python3 - <<'PY'
+          import json
+          import urllib.request
+
+          BASE = "http://localhost:8000/api/v1"
+          HEADERS = {"X-API-Key": "am_admin_demo-key", "Content-Type": "application/json"}
+
+
+          def call(path, payload=None):
+              data = json.dumps(payload).encode() if payload is not None else None
+              request = urllib.request.Request(BASE + path, data=data, headers=HEADERS)
+              with urllib.request.urlopen(request, timeout=15) as response:
+                  assert response.status == 200, response.status
+                  return json.load(response)
+
+
+          agents = call("/agents")
+          assert len(agents) == 5, f"после рестарта агентов {len(agents)}, ожидалось 5"
+
+          # Рестарт пересобрал in-memory индекс из БД: поиск не пуст.
+          hits = call(
+              "/context/query",
+              {"query": "задержка доставки, жалобы клиентов", "n_results": 3},
+          )
+          assert hits["hits"], "семантический поиск пуст после рестарта"
+          print(f"agents={len(agents)} hits={len(hits['hits'])}")
+          print("top:", hits["hits"][0]["content"][:80])
+          PY
+
+      - name: Container logs
+        if: always()
+        run: docker compose logs --no-color api
+
+      - name: Stop and remove volumes
+        if: always()
+        run: docker compose down -v

@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import random
 import time
 from dataclasses import dataclass
@@ -790,3 +791,25 @@ async def seed(
         skipped=False,
         elapsed=time.perf_counter() - started,
     )
+
+
+def run() -> None:
+    """Точка входа ``agentmyco-seed`` для контейнера.
+
+    В образе нет ``scripts/`` (исключён в ``.dockerignore``), поэтому наполнить
+    демо-БД можно командой ``docker compose exec api agentmyco-seed``.
+    Подробный отчёт с объёмами — у хостового ``scripts/seed.py``.
+    """
+
+    stats = asyncio.run(seed())
+    if stats.skipped:
+        print("Демо-данные уже есть — наполнение пропущено.")
+        return
+    print(
+        f"Демо-данные загружены за {stats.elapsed:.1f} с: "
+        f"агентов={stats.agents}, контекст={stats.contexts}, задач={stats.tasks}, "
+        f"событий={stats.events}, audit={stats.audit}"
+    )
+    if get_settings().vector_store == "memory":
+        # Наполнение шло в отдельном процессе: у работающего API индекс пуст.
+        print("In-memory индекс соберётся при рестарте API: docker compose restart api")

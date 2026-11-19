@@ -7,9 +7,12 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncIterator
 from datetime import datetime, timezone
+from pathlib import Path
 
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -19,6 +22,8 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.orm import DeclarativeBase
 
 from agentmyco.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 
 def utcnow() -> datetime:
@@ -39,10 +44,40 @@ _engine: AsyncEngine | None = None
 _session_factory: async_sessionmaker[AsyncSession] | None = None
 
 
+def _ensure_sqlite_dir(database_url: str) -> None:
+    """Создаёт каталог для файла SQLite, если его ещё нет.
+
+    SQLite не создаёт промежуточные каталоги: при ``DATABASE_URL`` вида
+    ``sqlite+aiosqlite:///./data/agentmyco.db`` подключение падает с
+    ``unable to open database file``, если ``data/`` отсутствует. В контейнере
+    так выглядит первый запуск с пустым томом, на ноутбуке жюри — запуск из
+    чистого клона. Каталог создаётся заранее, чтобы ошибка не зависела от
+    способа доставки приложения.
+    """
+
+    url = make_url(database_url)
+    if not url.drivername.startswith("sqlite") or not url.database:
+        return
+    if url.database == ":memory:":
+        return
+
+    path = Path(url.database)
+    if path.parent == Path(""):
+        return
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        # Права на каталог — не повод падать здесь: пусть подключение сообщит
+        # точную причину, вместо невнятной ошибки создания каталога.
+        logger.warning("Каталог для SQLite не создан (%s): %s", path.parent, error)
+
+
 def get_engine() -> AsyncEngine:
     global _engine
     if _engine is None:
-        _engine = create_async_engine(get_settings().database_url, echo=False, future=True)
+        database_url = get_settings().database_url
+        _ensure_sqlite_dir(database_url)
+        _engine = create_async_engine(database_url, echo=False, future=True)
     return _engine
 
 

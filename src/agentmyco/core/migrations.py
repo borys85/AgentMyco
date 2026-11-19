@@ -31,9 +31,23 @@ from agentmyco.core.database import Base
 
 logger = logging.getLogger(__name__)
 
-# Корень репозитория: <root>/src/agentmyco/core/migrations.py -> parents[3].
-# Dockerfile копирует репозиторий целиком в /app, поэтому путь совпадает и там.
-_REPO_ROOT = Path(__file__).resolve().parents[3]
+
+def _find_repo_root() -> Path:
+    """Каталог, где лежат ``alembic.ini`` и ``migrations/``.
+
+    Поиск вверх от файла модуля, а не фиксированный ``parents[3]``: глубина
+    зависит от способа установки (editable из ``src/``, ``site-packages``,
+    ``/app`` в образе), и жёсткий индекс ломался бы при смене упаковки.
+    """
+
+    for candidate in Path(__file__).resolve().parents:
+        if (candidate / "alembic.ini").is_file():
+            return candidate
+    return Path(__file__).resolve().parents[3]
+
+
+# В образе это /app: Dockerfile копирует репозиторий целиком.
+_REPO_ROOT = _find_repo_root()
 _ALEMBIC_INI = _REPO_ROOT / "alembic.ini"
 
 

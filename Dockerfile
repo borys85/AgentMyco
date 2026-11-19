@@ -13,7 +13,15 @@ RUN pip install --upgrade pip && pip install -e .
 
 COPY . .
 
-RUN useradd --create-home appuser && chown -R appuser:appuser /app
+# Каталог для SQLite создаётся в образе заранее и принадлежит appuser: именованный
+# том api_data наследует владельца и права этой папки при первом монтировании.
+# Без этого Docker создаёт точку монтирования от root, и приложение под appuser
+# падает с "unable to open database file" (restart: unless-stopped превращает
+# это в бесконечный цикл перезапусков).
+RUN mkdir -p /app/data \
+    && useradd --create-home appuser \
+    && chown -R appuser:appuser /app
+
 USER appuser
 
 EXPOSE 8000

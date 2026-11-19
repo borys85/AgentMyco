@@ -48,6 +48,9 @@ Issues = "https://github.com/yourusername/AgentMyco/issues"
 [project.scripts]
 agentmyco = "agentmyco.main:run"
 agentmyco-dashboard = "dashboard.app:main"
+# Демо-данные без scripts/ (в образе этот каталог исключён):
+# docker compose exec api agentmyco-seed
+agentmyco-seed = "agentmyco.seed:run"
 
 [tool.setuptools.packages.find]
 where = ["src"]

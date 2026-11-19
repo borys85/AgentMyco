@@ -47,6 +47,21 @@ docker compose up api              # демо-режим: API + SQLite + in-memo
 docker compose --profile full up   # полный стек: Postgres, Redis, ChromaDB, Ollama
 ```
 
+`docker compose up api` поднимается без `.env` и внешних сервисов: схема создаётся
+миграциями при старте, данные лежат в томе `api_data`. Проверить и наполнить:
+
+```bash
+curl http://localhost:8000/health          # {"status": "healthy", ...}
+docker compose exec api agentmyco-seed     # 5 агентов + 1000 контекстов
+```
+
+Каталог `/app/data` создан в образе и принадлежит `appuser`, поэтому том сразу
+доступен на запись. Если раньше запускали версию, где это было не так, старый
+том остался root-owned — удалите его: `docker compose down -v`.
+
+То же самое проверяет CI-задача `docker-e2e`: сборка образа, старт на пустой БД,
+`/health` за 60 с, seed внутри контейнера, рестарт с сохранением данных.
+
 ### Настройки
 
 ```bash
@@ -84,6 +99,10 @@ python scripts/migrate.py downgrade base   # откат (работает из �
 Базу, созданную старой версией через `create_all`, приложение примет само: схема
 сверяется с моделями и помечается как `head`. Если она отличается — старт
 прервётся с понятной ошибкой, а не с «таблица уже существует».
+
+В контейнере `scripts/` нет (исключён из образа), но миграции уже применены при
+старте. Явные команды — `docker compose exec api alembic current` и
+`docker compose exec api alembic upgrade head`.
 
 ---
 
@@ -241,7 +260,8 @@ LLM деградировала   : LLMUnavailableError: Ollama недоступ�
 | Workflow «инцидент → решение» | готово | `services/workflow_service.py` (LangGraph + последовательный движок) |
 | Миграции схемы (Alembic) | готово | `migrations/`, `core/migrations.py`, `scripts/migrate.py` |
 | Демо-данные (seed)       | готово | `seed.py`, `scripts/seed.py` (5 агентов, 1000 контекстов) |
-| Тесты                    | 196 шт. | `tests/` (`pytest -q`)                      |
+| Запуск в Docker          | готово | `Dockerfile`, `docker-compose.yml`, CI-задача `docker-e2e` |
+| Тесты                    | 200 шт. | `tests/` (`pytest -q`)                      |
 
 ## API
 
@@ -367,7 +387,7 @@ scripts/measure_retrieval.py   Замер качества поиска
 scripts/migrate.py     Миграции из любого каталога (upgrade/downgrade/revision)
 scripts/seed.py        Демо-данные: 5 агентов + 1000 контекстов
 migrations/            Alembic: env.py + ревизии схемы (источник истины)
-tests/                 unit + integration (196 тестов)
+tests/                 unit + integration (200 тестов)
 ```
 
 ## Команды разработчика
