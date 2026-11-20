@@ -1,4 +1,4 @@
-.PHONY: install dev migrate revision seed seed-reset test lint format scenario serve clean
+.PHONY: install dev migrate revision seed seed-reset test lint format scenario serve clean backup
 
 install:
 	pip install -e .
@@ -49,3 +49,22 @@ up-full:
 clean:
 	rm -rf .pytest_cache .ruff_cache .coverage agentmyco.db scenario_demo.db
 	find . -type d -name __pycache__ -exec rm -rf {} +
+
+# Резервная копия истории: один файл, восстанавливается через git clone.
+#
+# Каталог по умолчанию — уровнем выше репозитория: бандл не должен попадать
+# в git status и в коммит (переопределяется: make backup BACKUP_DIR=D:/backups).
+#
+# Дата берётся из git, а не из date: на Windows make запускает рецепты в cmd.exe,
+# где date — интерактивная команда и повесила бы сборку. git есть в любой рабочей
+# копии, поэтому имя одинаково получается на Windows, Linux и macOS.
+# Хеш коммита в имени однозначно указывает на срез истории: без новых коммитов
+# повторный запуск перезаписывает тот же файл, после коммитов появляется новый.
+BACKUP_DIR ?= ..
+BACKUP_STAMP = $(shell git log -1 --date=short --format=%cd)-$(shell git rev-parse --short HEAD)
+BACKUP_FILE = $(BACKUP_DIR)/agentmyco-backup-$(BACKUP_STAMP).bundle
+
+backup:
+	git bundle create "$(BACKUP_FILE)" --branches --tags
+	git bundle verify "$(BACKUP_FILE)"
+	@echo Готово: $(BACKUP_FILE)
