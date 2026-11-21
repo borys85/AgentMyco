@@ -164,7 +164,11 @@
 **Фаза 3**
 - 🔴 Нагрузочный тест: locust, 100 rps / 20 агентов, отчёт в `docs/benchmarks.md`
   (реальные цифры, а не обещания из ТЗ v1)
-- 🟡 `pip-audit` в CI, CORS — только нужные origin'ы вместо `*`
+- ✅ **ВЫПОЛНЕНО** `pip-audit` в CI, CORS — только нужные origin'ы вместо `*`.
+  Настройка `CORS_ORIGINS` в `config.py`, функция `_cors_kwargs` в `main.py`
+  (wildcard автоматически отключает credentials), `make audit`. Тесты —
+  `tests/integration/test_cors.py` (7 тестов: дефолт, wildcard, preflight,
+  чужой origin). Ядро рантайма (fastapi, sqlalchemy, httpx, alembic) чисто
 - 🟡 План Б для выступления: записанное демо + запуск на офлайн-ноутбуке без Ollama
 
 **Метрика роли:** любой участник с чистого ноутбука поднимает проект и видит демо за 3 минуты.

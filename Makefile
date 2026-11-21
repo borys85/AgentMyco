@@ -1,4 +1,4 @@
-.PHONY: install dev migrate revision seed seed-reset test lint format scenario serve clean backup
+.PHONY: install dev migrate revision seed seed-reset test lint format scenario serve clean backup audit
 
 install:
 	pip install -e .
@@ -68,3 +68,15 @@ backup:
 	git bundle create "$(BACKUP_FILE)" --branches --tags
 	git bundle verify "$(BACKUP_FILE)"
 	@echo Готово: $(BACKUP_FILE)
+
+# Аудит известных уязвимостей в зависимостях.
+#
+# pip-audit проверяет УСТАНОВЛЕННЫЕ пакеты, поэтому запускать его нужно из
+# чистого venv с проектом: pip install -e . && pip-audit. Глобальное окружение
+# разработчика содержит aiogram, kubernetes, flask и другие пакеты, не
+# относящиеся к AgentMyco, - их находки здесь шум.
+#
+# Ядро (fastapi, sqlalchemy, httpx, alembic, pydantic) чисто. Находки в extras
+# (chromadb, pillow, filelock) и dev (pytest) не блокируют демо-запуск.
+audit:
+	pip-audit

@@ -76,10 +76,29 @@ copy .env.example .env    # Windows; на Linux: cp .env.example .env
 | `EMBEDDING_MODEL`      | `paraphrase-multilingual-MiniLM-L12-v2`| HuggingFace-модель для `sentence-transformers` |
 | `OLLAMA_EMBEDDING_MODEL`| `nomic-embed-text`                    | Модель Ollama для `EMBEDDING_BACKEND=ollama`   |
 | `ADMIN_API_KEY`        | `am_admin_demo-key`                    | Bootstrap-ключ: регистрация агентов, выдача прав |
+| `CORS_ORIGINS`         | `["http://localhost:8501", ...]`       | Разрешённые браузерные источники (JSON-список) |
 | `LLM_BACKEND`          | `mock`                                 | `mock` (демо без Ollama) или `ollama`          |
 | `LLM_MODEL`            | `qwen2.5-coder:7b`                     | Генеративная модель (отдельная от эмбеддингов) |
 | `LLM_TIMEOUT`          | `30`                                   | Жёсткий дедлайн ожидания ответа, сек          |
 | `OLLAMA_*`             | `localhost:11434`                      | Используется с Phase 2                        |
+
+### CORS и безопасность
+
+CORS — механизм браузера: он ограничивает запросы из чужих страниц, но не
+сценарии, curl и серверные вызовы. Дефолт разрешает локальные порты
+Streamlit-дашборда; для своего фронтенда задайте список в `.env`:
+
+```bash
+CORS_ORIGINS=["https://app.example.com", "https://admin.example.com"]
+```
+
+Значение `["*"]` отключает `credentials` (запрет спецификации CORS): при
+wildcard браузер не пошлёт куки и заголовки авторизации. Авторизация в
+AgentMyco — по заголовку `X-API-Key`, поэтому `credentials` обычно и не нужен.
+
+Аудит зависимостей: `make audit` запускает `pip-audit` по установленным
+пакетам. Ядро рантайма (fastapi, sqlalchemy, httpx, alembic) чисто; уязвимые
+transitive-пакеты приходят только с опциональными extras и dev-инструментами.
 
 ### Миграции БД
 
@@ -261,7 +280,8 @@ LLM деградировала   : LLMUnavailableError: Ollama недоступ�
 | Миграции схемы (Alembic) | готово | `migrations/`, `core/migrations.py`, `scripts/migrate.py` |
 | Демо-данные (seed)       | готово | `seed.py`, `scripts/seed.py` (5 агентов, 1000 контекстов) |
 | Запуск в Docker          | готово | `Dockerfile`, `docker-compose.yml`, CI-задача `docker-e2e` |
-| Тесты                    | 200 шт. | `tests/` (`pytest -q`)                      |
+| CORS + аудит зависимостей | готово | `config.py`, `main.py`, `make audit`          |
+| Тесты                    | 207 шт. | `tests/` (`pytest -q`)                      |
 
 ## API
 
@@ -387,7 +407,7 @@ scripts/measure_retrieval.py   Замер качества поиска
 scripts/migrate.py     Миграции из любого каталога (upgrade/downgrade/revision)
 scripts/seed.py        Демо-данные: 5 агентов + 1000 контекстов
 migrations/            Alembic: env.py + ревизии схемы (источник истины)
-tests/                 unit + integration (200 тестов)
+tests/                 unit + integration (207 тестов)
 ```
 
 ## Команды разработчика
@@ -398,6 +418,7 @@ ruff check .                  # линтер
 black .                       # форматирование
 make migrate                  # применить миграции БД
 make seed                     # демо-данные (--reset: пересоздать)
+make audit                    # проверка зависимостей на CVE
 python scripts/scenario_demo.py
 python scripts/scenario_incident.py
 ```

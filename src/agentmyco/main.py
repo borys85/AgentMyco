@@ -8,13 +8,14 @@ from __future__ import annotations
 
 import logging
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from agentmyco.api.v1.router import api_router
-from agentmyco.config import get_settings
+from agentmyco.config import Settings, get_settings
 from agentmyco.core.database import dispose_engine, init_db
 from agentmyco.core.exceptions import AgentMycoError
 from agentmyco.embeddings import get_embedder
@@ -69,6 +70,27 @@ async def rebuild_index_on_startup() -> None:
         logger.error("Индекс не восстановлен: %s", error.message)
 
 
+def _cors_kwargs(current: Settings) -> dict[str, Any]:
+    """Параметры CORSMiddleware из настроек.
+
+    Разнесено по функции, чтобы правило «wildcard исключает credentials»
+    можно было проверить тестом без пересборки приложения.
+
+    Авторизация — по заголовку ``X-API-Key``, а не по cookie, поэтому
+    ``allow_credentials`` не нужен для работы API. По спецификации CORS wildcard
+    ``*`` и credentials несовместимы (браузер отклонит такой ответ), поэтому при
+    ``CORS_ORIGINS=["*"]`` credentials принудительно выключаются.
+    """
+
+    origins = list(current.cors_origins)
+    return {
+        "allow_origins": origins,
+        "allow_credentials": "*" not in origins,
+        "allow_methods": ["*"],
+        "allow_headers": ["*"],
+    }
+
+
 def create_app() -> FastAPI:
     app = FastAPI(
         title=settings.app_name,
@@ -80,13 +102,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+    app.add_middleware(CORSMiddleware, **_cors_kwargs(settings))
 
     @app.exception_handler(AgentMycoError)
     async def domain_error_handler(request: Request, exc: AgentMycoError) -> JSONResponse:

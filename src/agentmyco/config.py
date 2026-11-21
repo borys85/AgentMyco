@@ -63,6 +63,17 @@ class Settings(BaseSettings):
     admin_api_key: str = "am_admin_demo-key"
     demo_mode: bool = True
 
+    # CORS. Список разрешённых источников браузерных запросов.
+    # По умолчанию — локальные порты Streamlit-дашборда: сами сценарии, curl,
+    # тесты и /docs идут в обход CORS (это механизм браузера), поэтому узкий
+    # дефолт демо не ломает. Свой фронт задаёт список через env в JSON-виде:
+    # CORS_ORIGINS=["https://app.example.com"]. Значение ["*"] отключает
+    # credentials (см. main.py): wildcard с cookies запрещён спецификацией.
+    cors_origins: list[str] = [
+        "http://localhost:8501",
+        "http://127.0.0.1:8501",
+    ]
+
     # Доступные права (RBAC)
     permissions: tuple[str, ...] = (
         "context:publish",
