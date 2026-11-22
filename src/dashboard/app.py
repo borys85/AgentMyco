@@ -72,7 +72,7 @@ def _sidebar() -> None:
         # Navigation
         page = st.radio(
             "Навигация",
-            ["🤖 Agents", "📚 Context", "📋 Tasks", "📜 Audit"],
+            ["🚨 Incident", "🤖 Agents", "📚 Context", "📋 Tasks", "📜 Audit"],
             label_visibility="collapsed",
         )
 
@@ -82,7 +82,11 @@ def _sidebar() -> None:
 def main() -> None:
     page = _sidebar()
 
-    if page == "🤖 Agents":
+    if page == "🚨 Incident":
+        from dashboard.incident import render
+
+        render()
+    elif page == "🤖 Agents":
         from dashboard.agents import render
 
         render()

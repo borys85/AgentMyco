@@ -26,7 +26,7 @@ dependencies = [
 postgres = ["asyncpg>=0.29"]
 chroma = ["chromadb>=0.5"]
 embeddings = ["sentence-transformers>=3.0"]
-dashboard = ["streamlit>=1.30", "pandas>=2.0"]
+dashboard = ["streamlit>=1.30", "pandas>=2.0", "plotly>=5.22"]
 # LangGraph для workflow «инцидент → расследование → решение». Без него контур
 # работает последовательным движком (services/workflow_service.py).
 llm = ["langgraph>=0.2"]

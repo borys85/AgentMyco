@@ -20,10 +20,10 @@ import asyncio
 import random
 import time
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from agentmyco.config import get_settings
@@ -40,6 +40,7 @@ from agentmyco.models import (
     AuditLog,
     ContextRecord,
     Event,
+    EventDelivery,
     EventSubscription,
     Task,
     new_id,
@@ -60,6 +61,46 @@ DEFAULT_CONTEXTS = 1000
 RNG_SEED = 2026
 BATCH_SIZE = 200
 INDEX_BATCH = 64
+
+# --- Таймлайн демо-инцидента TechStore: 18.11.2026, 10:00 → 10:25 ---
+# Индекс в названии инцидента (``INC-2026-1118``) — дата 18.11.2026. Момент
+# таймлайна = ``incident_time(минуты от 10:00)``. Hero-записи (контексты,
+# события, задачи, audit) получают эти времена, и дашборд строит по ним
+# «Инцидент TechStore». Фоновые записи генератора сохраняют случайные времена
+# за последний месяц. Времена — naive UTC, как и везде в схеме (``utcnow``).
+INCIDENT_ID = "INC-2026-1118"
+INCIDENT_DAY = date(2026, 11, 18)
+INCIDENT_WINDOW_MINUTES = 25
+
+
+def incident_time(minutes: int) -> datetime:
+    """Точка таймлайна инцидента: 10:00 ``INCIDENT_DAY`` + ``minutes``."""
+    return datetime(INCIDENT_DAY.year, INCIDENT_DAY.month, INCIDENT_DAY.day, 10, 0) + timedelta(
+        minutes=minutes
+    )
+
+
+#: Минуты таймлайна для hero-контекстов (порядок ``HERO_CONTEXTS``);
+#: ``None`` — фоновая запись, время не привязывается к окну инцидента.
+HERO_CONTEXT_MINUTES: tuple[int | None, ...] = (0, 6, 2, None, 25, None, None, None)
+
+#: Минуты таймлайна для событий (порядок ``EVENT_SPECS``).
+EVENT_MINUTES: tuple[int, ...] = (0, 2, 6, 4, 12, 25)
+
+#: Задачи инцидента: индекс ``TASK_SPECS`` -> (создание, результат) в минутах.
+#: ``None`` в паре — операция не выполнялась либо задача вне сюжета инцидента.
+TASK_MINUTES: dict[int, tuple[int, int | None]] = {
+    0: (4, 12),
+    1: (6, 20),
+    2: (2, 10),
+    3: (8, None),
+    4: (10, None),
+    5: (14, None),
+    6: (16, None),
+    7: (18, None),
+    8: (0, 25),
+    9: (12, 22),
+}
 
 # Имена агентов — константы: на них ссылаются задачи, события и сюжетный контекст.
 SUPPORT = "Support Agent"
@@ -376,18 +417,18 @@ EVENT_SPECS = (
     EventSpec(
         "sla.warning",
         OPS,
-        {"warehouse": "МСК-4", "queue": 340, "threshold": 300},
+        {"incident": "INC-2026-1118", "warehouse": "МСК-4", "queue": 340, "threshold": 300},
         "high",
     ),
     EventSpec(
         "task.routed",
         COORDINATOR,
-        {"task": "Разобрать всплеск жалоб", "assignee": SUPPORT},
+        {"incident": "INC-2026-1118", "task": "Разобрать всплеск жалоб", "assignee": SUPPORT},
     ),
     EventSpec(
         "task.completed",
         SUPPORT,
-        {"task": "Разобрать всплеск жалоб", "handled_tickets": 47},
+        {"incident": "INC-2026-1118", "task": "Разобрать всплеск жалоб", "handled_tickets": 47},
     ),
     EventSpec(
         "incident.resolved",
@@ -586,10 +627,18 @@ async def _principals(session: AsyncSession, agents: dict[str, Agent]) -> dict[s
 
 async def _seed_hero_contexts(
     session: AsyncSession, agents: dict[str, Agent], principals: dict[str, Principal]
-) -> None:
+) -> list[tuple[str, int]]:
+    """Публикует hero-контексты и возвращает [(id, минута таймлайна)].
+
+    Записи с минутой ``None`` (фоновые) не участвуют в окне инцидента.
+    """
+
     service = ContextService(session)
-    for agent_name, content, category, priority, access, metadata in HERO_CONTEXTS:
-        await service.publish(
+    placed: list[tuple[str, int]] = []
+    for index, (agent_name, content, category, priority, access, metadata) in enumerate(
+        HERO_CONTEXTS
+    ):
+        record = await service.publish(
             principals[agents[agent_name].id],
             ContextPublishRequest(
                 content=content,
@@ -599,6 +648,10 @@ async def _seed_hero_contexts(
                 extra_metadata=dict(metadata),
             ),
         )
+        minute = HERO_CONTEXT_MINUTES[index]
+        if minute is not None:
+            placed.append((record.id, minute))
+    return placed
 
 
 async def _seed_contexts(
@@ -643,11 +696,18 @@ async def _seed_contexts(
 
 async def _seed_tasks(
     session: AsyncSession, agents: dict[str, Agent], principals: dict[str, Principal]
-) -> None:
+) -> list[tuple[str, int, int | None]]:
+    """Выполняет полный цикл задач и возвращает [(task_id, create_min, result_min)].
+
+    ``result_min`` — None для задач без результата (pending, in_progress, routed).
+    """
+
     service = TaskService(session)
     coordinator = principals[agents[COORDINATOR].id]
+    placed: list[tuple[str, int, int | None]] = []
 
-    for spec in TASK_SPECS:
+    for index, spec in enumerate(TASK_SPECS):
+        create_min, result_min = TASK_MINUTES.get(index, (None, None))
         task = await service.submit(
             coordinator,
             TaskSubmitRequest(
@@ -657,30 +717,112 @@ async def _seed_tasks(
             ),
         )
         if spec.status == "pending":
+            placed.append((task.id, create_min, None))
             continue
         task, selected = await service.route(coordinator, task.id)
         if spec.status == "routed":
+            placed.append((task.id, create_min, None))
             continue
         assignee = principals[selected[0][0].id]
         await service.start(assignee, task.id)
         if spec.status == "in_progress":
+            placed.append((task.id, create_min, None))
             continue
         await service.submit_result(assignee, task.id, spec.status, dict(spec.result or {}))
+        placed.append((task.id, create_min, result_min))
+
+    return placed
 
 
 async def _seed_events(
     session: AsyncSession, agents: dict[str, Agent], principals: dict[str, Principal]
-) -> None:
+) -> list[tuple[str, int]]:
+    """Публикует события и возвращает [(event_id, минута таймлайна)]."""
+
     service = EventService(session)
     for agent_name, topic in SUBSCRIPTIONS:
         await service.subscribe(principals[agents[agent_name].id], topic)
-    for spec in EVENT_SPECS:
-        await service.publish(
+
+    placed: list[tuple[str, int]] = []
+    for index, spec in enumerate(EVENT_SPECS):
+        event, _ = await service.publish(
             principals[agents[spec.publisher].id],
             spec.topic,
             dict(spec.payload),
             spec.priority,
         )
+        placed.append((event.id, EVENT_MINUTES[index]))
+    return placed
+
+
+async def _apply_incident_timeline(
+    session: AsyncSession,
+    hero_contexts: list[tuple[str, int]],
+    tasks: list[tuple[str, int, int | None]],
+    events: list[tuple[str, int]],
+) -> None:
+    """Ставит записям сюжета явные времена из окна 10:00→10:25.
+
+    Сервисы создают всё «в одну секунду» (``utcnow``), поэтому без этого шага
+    таймлайн инцидента на дашборде построить нельзя: порядок есть, а момента
+    времени нет. Обновления идут поверх записанных сервисами строк (id те же),
+    audit-строки сюжета подтягиваются по resource_id.
+
+    Только типизированный ``update()``: сырой SQL с datetime-параметром отдаёт
+    значение адаптеру sqlite (без микросекунд), и строковое сравнение на границе
+    окна начинает терять ровно-минутные записи.
+    """
+
+    for context_id, minute in hero_contexts:
+        when = incident_time(minute)
+        await session.execute(
+            update(ContextRecord).where(ContextRecord.id == context_id).values(created_at=when)
+        )
+        await session.execute(
+            update(AuditLog)
+            .where(AuditLog.resource_id == context_id, AuditLog.action == "context.publish")
+            .values(created_at=when)
+        )
+
+    for event_id, minute in events:
+        when = incident_time(minute)
+        await session.execute(update(Event).where(Event.id == event_id).values(created_at=when))
+        await session.execute(
+            update(EventDelivery).where(EventDelivery.event_id == event_id).values(created_at=when)
+        )
+        await session.execute(
+            update(AuditLog)
+            .where(AuditLog.resource_id == event_id, AuditLog.action == "event.publish")
+            .values(created_at=when)
+        )
+
+    for task_id, create_min, result_min in tasks:
+        if create_min is None:
+            continue
+        created = incident_time(create_min)
+        await session.execute(
+            update(AuditLog)
+            .where(
+                AuditLog.resource_id == task_id,
+                AuditLog.action.in_(("task.submit", "task.route")),
+            )
+            .values(created_at=created)
+        )
+        await session.execute(
+            update(Task).where(Task.id == task_id).values(created_at=created, updated_at=created)
+        )
+        if result_min is not None:
+            finished = incident_time(result_min)
+            await session.execute(
+                update(AuditLog)
+                .where(AuditLog.resource_id == task_id, AuditLog.action == "task.result")
+                .values(created_at=finished)
+            )
+            await session.execute(
+                update(Task).where(Task.id == task_id).values(updated_at=finished)
+            )
+
+    await session.commit()
 
 
 async def _index_contexts(records: list[ContextRecord]) -> int:
@@ -776,10 +918,11 @@ async def seed(
     async with factory() as session:
         agents = await _seed_agents(session)
         principals = await _principals(session, agents)
-        await _seed_hero_contexts(session, agents, principals)
+        hero_contexts = await _seed_hero_contexts(session, agents, principals)
         records = await _seed_contexts(session, agents, principals, contexts, rng, now)
-        await _seed_tasks(session, agents, principals)
-        await _seed_events(session, agents, principals)
+        tasks = await _seed_tasks(session, agents, principals)
+        events = await _seed_events(session, agents, principals)
+        await _apply_incident_timeline(session, hero_contexts, tasks, events)
 
     if index_vectors is None:
         index_vectors = get_settings().vector_store == "chroma"
