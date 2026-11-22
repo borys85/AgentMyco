@@ -273,15 +273,15 @@ LLM деградировала   : LLMUnavailableError: Ollama недоступ�
 | Audit trail              | готово | `services/audit_service.py`, экспорт CSV/JSON |
 | Event Bus (pub/sub)      | готово | `services/event_service.py`, WebSocket-поток |
 | Swagger UI               | готово | `/docs`                                     |
-| Streamlit Dashboard      | готово | `src/dashboard/` (4 страницы: agents, context, tasks, audit) |
+| Streamlit Dashboard      | готово | `src/dashboard/` (5 страниц: incident, agents, context, tasks, audit) |
 | LLM-клиент (Ollama + mock) | готово | `ai/llm_client.py` (таймаут, mock-фолбэк при сбое) |
 | Схема плана инцидента    | готово | `ai/prompts.py` (`IncidentPlan`, tolerant-парсер, grounding) |
 | Workflow «инцидент → решение» | готово | `services/workflow_service.py` (LangGraph + последовательный движок) |
 | Миграции схемы (Alembic) | готово | `migrations/`, `core/migrations.py`, `scripts/migrate.py` |
-| Демо-данные (seed)       | готово | `seed.py`, `scripts/seed.py` (5 агентов, 1000 контекстов) |
+| Демо-данные (seed)       | готово | `seed.py`, `scripts/seed.py` (5 агентов, 1000 контекстов, таймлайн инцидента) |
 | Запуск в Docker          | готово | `Dockerfile`, `docker-compose.yml`, CI-задача `docker-e2e` |
 | CORS + аудит зависимостей | готово | `config.py`, `main.py`, `make audit`          |
-| Тесты                    | 207 шт. | `tests/` (`pytest -q`)                      |
+| Тесты                    | 219 шт. | `tests/` (`pytest -q`)                      |
 
 ## API
 
@@ -430,16 +430,16 @@ Windows: кодировка консоли `cp1251` может искажать 
 
 ## Streamlit Dashboard (Phase 2)
 
-Четыре страницы, читающие живой API через `httpx`:
+Пять страниц, читающих живой API через `httpx`:
 
 | Страница | Что показывает |
 |----------|---------------|
+| 🚨 Incident | Хроника инцидента INC-2026-1118: таймлайн 10:00→10:25 из audit-лога и шины событий, вехи SLA, контекст расследования |
 | 🤖 Agents | Таблица агентов, статус/загрузка, discovery по capabilities |
 | 📚 Context | Семантический поиск, публикация контекста, история агента |
 | 📋 Tasks | Список задач с фильтром по статусу, карточка задачи |
 | 📜 Audit | Журнал с фильтрами (agent_id, action), экспорт CSV/JSON |
 
-```bash
 ```bash
 # 1. Наполнить данными и запустить API
 python scripts/seed.py             # 5 агентов + 1000 контекстов + задачи/события
@@ -453,7 +453,6 @@ streamlit run src/dashboard/app.py
 `seed.py` наполняет ту же БД, что и API (`DATABASE_URL`), и повторный запуск
 безопасен: если демо-данные уже есть, он ничего не дублирует. Пересоздать
 набор — `python scripts/seed.py --reset` (или `make seed-reset`).
-```
 
 В сайдбаре: URL API-сервера, admin-ключ (ввод в UI, не в код), health-check.
 
