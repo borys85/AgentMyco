@@ -1,0 +1,135 @@
+{
+  "title": "AgentMyco — the operating system for your AI agent fleet",
+  "author": "Boris · AgentMyco · Create AI Agent Championship 2026",
+  "theme": "dark",
+  "ratio": "16:9",
+  "slides": [
+    {
+      "title": "AgentMyco",
+      "bullets": [
+        "The operating system for your AI agent fleet",
+        "Shared memory · capability routing · RBAC · audit",
+        "Create AI Agent Championship · Best Business AI Agent · 2026"
+      ],
+      "image": "https://agenthere.ru/api/mcp/media/images/a0ac91feb4dd4d42804fd3dbd8a873c9.png",
+      "notes": "I am not building another agent. I am building the network that connects all agents in a company — the way mycelium connects trees in a forest: each has its own experience, but resources and signals are shared."
+    },
+    {
+      "title": "Agents are isolated — the company pays in time",
+      "bullets": [
+        "Every agent collects its own data from scratch — duplicated effort",
+        "Agents don't know about each other: no shared memory, no exchange of findings",
+        "Coordination is manual: chats, emails, meetings",
+        "One incident: ~2 hours of coordination and up to ~$10K in losses"
+      ],
+      "image": "https://agenthere.ru/api/mcp/media/images/1729aaef2fd94deaae2abf29036446c3.png",
+      "notes": "47 delivery complaints in one hour. Support sees the problem, Analytics doesn't know, Logistics is unaware. While people connect them manually, hours pass — and the company loses money on cancellations and compensations."
+    },
+    {
+      "title": "The agent fleet is growing — connectivity isn't",
+      "bullets": [
+        "Every vendor brings its own agent: support, analytics, logistics, DevOps",
+        "Companies get a toolbox, not a system",
+        "Without shared memory, one agent's experience never becomes the company's experience",
+        "Without RBAC and audit, agents can't be trusted with critical processes"
+      ],
+      "notes": "The agent market grows faster than the coordination infrastructure. The winner is not the company with the most agents, but the one whose agents work as a network."
+    },
+    {
+      "title": "AgentMyco — the mycelium for your agents",
+      "bullets": [
+        "Shared Context: semantic memory with access control and TTL",
+        "Task Router: the executor is chosen by capabilities, not by name",
+        "RBAC: 13 permissions, hashed API keys, roles",
+        "Audit trail: every step recorded and exportable for regulators"
+      ],
+      "image": "https://agenthere.ru/api/mcp/media/images/645704dd6eab4721ae835c479fa4ebbf.png",
+      "notes": "Four pillars. Any agent publishes a finding to shared context; any other agent finds it by meaning. The platform decides who executes, and records every step."
+    },
+    {
+      "title": "One loop instead of manual coordination",
+      "bullets": [
+        "1. An agent publishes an event to Shared Context",
+        "2. Others find it through semantic search",
+        "3. A task is defined by capabilities — the router assembles a matching team",
+        "4. The executor starts, reports the result, the resolution stays in memory",
+        "5. Every step goes to the audit trail"
+      ],
+      "notes": "Everything goes through one API. The demo starts with a single command and no external services — SQLite and an in-memory vector store. For production the same settings switch to Postgres, Chroma and Ollama."
+    },
+    {
+      "title": "TechStore incident: 10:00 → 10:25",
+      "bullets": [
+        "Support publishes a critical incident to shared context",
+        "Investigators search for evidence by meaning and return findings to the network",
+        "The LLM builds a plan: severity, root cause, capabilities",
+        "The router assigns Ops and Support by capabilities",
+        "The resolution goes back to context — and stays with the company"
+      ],
+      "notes": "Now we run it live: python scripts/scenario_incident.py. Without Ollama — on a mock, so the demo works on any laptop. On a live model the plan is built by qwen2.5-coder:7b."
+    },
+    {
+      "title": "The network accumulates experience",
+      "bullets": [
+        "The first incident leaves its resolution in shared context",
+        "The second incident starts with that knowledge already in place",
+        "Memory belongs to the company, not to the agent vendor",
+        "A new agent gets access to accumulated experience the moment it connects"
+      ],
+      "notes": "This is the core effect of the network: every incident makes the next one faster. The agent is gone — the knowledge stays. You can switch vendors, but not the accumulated context."
+    },
+    {
+      "title": "An LLM failure doesn't break the loop",
+      "bullets": [
+        "Mandatory mock fallback: the plan is built even without the model",
+        "The substitution is visible: degraded=True and the reason in the audit log",
+        "Agent keys are stored hashed, access is enforced by RBAC",
+        "Local-first: Ollama and embeddings stay inside the perimeter — no data leaves",
+        "219 automated tests, including acceptance with Ollama switched off"
+      ],
+      "notes": "The LLM is deliberately kept out of the search and routing path. The model only affects the plan — and its failure cannot assign an unsuitable executor. This is an architectural constraint, not a wish."
+    },
+    {
+      "title": "Numbers you can verify",
+      "bullets": [
+        "2 hours → 25 minutes: incident response time",
+        "~$10K saved per incident (estimate)",
+        "~$250K–$350K per year at 2–3 incidents a month (estimate)",
+        "recall@3 = 0.83 with multilingual embeddings",
+        "219 tests: 216 passed, 3 skipped"
+      ],
+      "notes": "The savings are pitch-model assumptions; they can be recalculated for a specific company. Everything technical is measured: measure_retrieval.py reproduces the search numbers, pytest reproduces the tests."
+    },
+    {
+      "title": "Enterprise infrastructure, not another SaaS",
+      "bullets": [
+        "Where data is critical: banking, retail, public sector, industry",
+        "Local-first deployment is an advantage, not a limitation",
+        "Model: platform + implementation + support",
+        "Entry point: one incident scenario, then scale to the whole agent fleet"
+      ],
+      "notes": "The product is infrastructure for all agents in a company, not another agent. We start with one process — an incident — and grow with the fleet. A bank doesn't need to send data to the cloud: the perimeter stays in-house."
+    },
+    {
+      "title": "What already works",
+      "bullets": [
+        "Working prototype: API, dashboard, Docker, 3 demo scenarios",
+        "Shared Context, Router, RBAC, Audit, Event Bus — done",
+        "LLM orchestration with graceful degradation",
+        "Open code and tests: the project can be verified, not just watched",
+        "Next: Postgres, rate limiting, load testing, pilots"
+      ],
+      "notes": "These are not slides: every number can be verified by running the repository. At the MVP stage, depth of engineering is our main argument."
+    },
+    {
+      "title": "Founder and next step",
+      "bullets": [
+        "Boris — solo founder: architecture, backend, AI/ML, frontend, DevOps",
+        "Full cycle in one person: from DB migrations to dashboard and Docker",
+        "Looking for a pilot with 1–2 companies: one process, one incident, 4 weeks",
+        "Contact: bk.kravchenko@yandex.ru"
+      ],
+      "notes": "The project is built solo — a deliberate choice at the MVP stage: speed, depth, and full accountability for quality. After the pilot — first engineering hires for implementation."
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentMyco — the operating system for your AI agent fleet</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; background:#0f1115; color:#f4f6fb;
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  .deck { display:flex; flex-direction:column; align-items:center; gap:24px; padding:24px; }
+  .meta { text-align:center; color:#aab2c5; padding:8px 0 24px; }
+  .meta h1 { color:#f4f6fb; font-size:34px; margin:0 0 6px; }
+  .slide { position:relative; width:1280px; height:720px; padding:56px 64px;
+    background:#0f1115; color:#f4f6fb; border:1px solid #222633; border-radius:12px;
+    box-shadow:0 6px 24px rgba(0,0,0,0.08); overflow:hidden;
+    display:flex; flex-direction:column; }
+  .slide-body { flex:1; display:flex; flex-direction:column; justify-content:center; }
+  .slide-title { font-size:36px; line-height:1.2; margin:0 0 20px; color:#f4f6fb; }
+  .bullets { font-size:24px; line-height:1.5; margin:0; padding-left:28px; }
+  .bullets li { margin:8px 0; }
+  .bullets li::marker { color:#3b82f6; }
+  .slide-img { max-width:100%; max-height:420px; object-fit:contain; margin-top:16px; border-radius:8px; }
+  .slide-foot { position:absolute; bottom:20px; right:28px; color:#aab2c5; font-size:14px; }
+  .notes { color:#aab2c5; font-size:15px; border-top:1px dashed #2a2f3d; padding-top:10px; margin-top:10px; }
+  @media print {
+    body { background:#fff; }
+    .deck { gap:0; padding:0; }
+    .meta { padding:0 0 12px; }
+    .slide { page-break-after:always; break-after:page; border:0; border-radius:0;
+      box-shadow:none; width:1280px; height:720px; }
+  }
+</style>
+<style>@media print{@page{size:1280px 720px;margin:0}html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.deck{gap:0!important;padding:0!important}.meta{display:none!important}.slide{page-break-after:always;break-after:page}.slide:last-of-type{page-break-after:auto!important;break-after:auto!important}}</style></head>
+<body>
+<div class="deck">
+  <header class="meta">
+    <h1>AgentMyco — the operating system for your AI agent fleet</h1>
+    <div>Boris · AgentMyco · Create AI Agent Championship 2026</div>
+    
+  </header>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">AgentMyco</h2>
+    <ul class="bullets"><li>The operating system for your AI agent fleet</li><li>Shared memory · capability routing · RBAC · audit</li><li>Create AI Agent Championship · Best Business AI Agent · 2026</li></ul>
+    <img class="slide-img" src="https://agenthere.ru/api/mcp/media/images/a0ac91feb4dd4d42804fd3dbd8a873c9.png" alt="">
+  </div>
+  <div class="slide-foot">1 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> I am not building another agent. I am building the network that connects all agents in a company — the way mycelium connects trees in a forest: each has its own experience, but resources and signals are shared.</aside>
+</section>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">Agents are isolated — the company pays in time</h2>
+    <ul class="bullets"><li>Every agent collects its own data from scratch — duplicated effort</li><li>Agents don't know about each other: no shared memory, no exchange of findings</li><li>Coordination is manual: chats, emails, meetings</li><li>One incident: ~2 hours of coordination and up to ~$10K in losses</li></ul>
+    <img class="slide-img" src="https://agenthere.ru/api/mcp/media/images/1729aaef2fd94deaae2abf29036446c3.png" alt="">
+  </div>
+  <div class="slide-foot">2 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> 47 delivery complaints in one hour. Support sees the problem, Analytics doesn't know, Logistics is unaware. While people connect them manually, hours pass — and the company loses money on cancellations and compensations.</aside>
+</section>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">The agent fleet is growing — connectivity isn't</h2>
+    <ul class="bullets"><li>Every vendor brings its own agent: support, analytics, logistics, DevOps</li><li>Companies get a toolbox, not a system</li><li>Without shared memory, one agent's experience never becomes the company's experience</li><li>Without RBAC and audit, agents can't be trusted with critical processes</li></ul>
+    
+  </div>
+  <div class="slide-foot">3 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> The agent market grows faster than the coordination infrastructure. The winner is not the company with the most agents, but the one whose agents work as a network.</aside>
+</section>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">AgentMyco — the mycelium for your agents</h2>
+    <ul class="bullets"><li>Shared Context: semantic memory with access control and TTL</li><li>Task Router: the executor is chosen by capabilities, not by name</li><li>RBAC: 13 permissions, hashed API keys, roles</li><li>Audit trail: every step recorded and exportable for regulators</li></ul>
+    <img class="slide-img" src="https://agenthere.ru/api/mcp/media/images/645704dd6eab4721ae835c479fa4ebbf.png" alt="">
+  </div>
+  <div class="slide-foot">4 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> Four pillars. Any agent publishes a finding to shared context; any other agent finds it by meaning. The platform decides who executes, and records every step.</aside>
+</section>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">One loop instead of manual coordination</h2>
+    <ul class="bullets"><li>1. An agent publishes an event to Shared Context</li><li>2. Others find it through semantic search</li><li>3. A task is defined by capabilities — the router assembles a matching team</li><li>4. The executor starts, reports the result, the resolution stays in memory</li><li>5. Every step goes to the audit trail</li></ul>
+    
+  </div>
+  <div class="slide-foot">5 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> Everything goes through one API. The demo starts with a single command and no external services — SQLite and an in-memory vector store. For production the same settings switch to Postgres, Chroma and Ollama.</aside>
+</section>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">TechStore incident: 10:00 → 10:25</h2>
+    <ul class="bullets"><li>Support publishes a critical incident to shared context</li><li>Investigators search for evidence by meaning and return findings to the network</li><li>The LLM builds a plan: severity, root cause, capabilities</li><li>The router assigns Ops and Support by capabilities</li><li>The resolution goes back to context — and stays with the company</li></ul>
+    
+  </div>
+  <div class="slide-foot">6 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> Now we run it live: python scripts/scenario_incident.py. Without Ollama — on a mock, so the demo works on any laptop. On a live model the plan is built by qwen2.5-coder:7b.</aside>
+</section>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">The network accumulates experience</h2>
+    <ul class="bullets"><li>The first incident leaves its resolution in shared context</li><li>The second incident starts with that knowledge already in place</li><li>Memory belongs to the company, not to the agent vendor</li><li>A new agent gets access to accumulated experience the moment it connects</li></ul>
+    
+  </div>
+  <div class="slide-foot">7 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> This is the core effect of the network: every incident makes the next one faster. The agent is gone — the knowledge stays. You can switch vendors, but not the accumulated context.</aside>
+</section>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">An LLM failure doesn't break the loop</h2>
+    <ul class="bullets"><li>Mandatory mock fallback: the plan is built even without the model</li><li>The substitution is visible: degraded=True and the reason in the audit log</li><li>Agent keys are stored hashed, access is enforced by RBAC</li><li>Local-first: Ollama and embeddings stay inside the perimeter — no data leaves</li><li>219 automated tests, including acceptance with Ollama switched off</li></ul>
+    
+  </div>
+  <div class="slide-foot">8 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> The LLM is deliberately kept out of the search and routing path. The model only affects the plan — and its failure cannot assign an unsuitable executor. This is an architectural constraint, not a wish.</aside>
+</section>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">Numbers you can verify</h2>
+    <ul class="bullets"><li>2 hours → 25 minutes: incident response time</li><li>~$10K saved per incident (estimate)</li><li>~$250K–$350K per year at 2–3 incidents a month (estimate)</li><li>recall@3 = 0.83 with multilingual embeddings</li><li>219 tests: 216 passed, 3 skipped</li></ul>
+    
+  </div>
+  <div class="slide-foot">9 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> The savings are pitch-model assumptions; they can be recalculated for a specific company. Everything technical is measured: measure_retrieval.py reproduces the search numbers, pytest reproduces the tests.</aside>
+</section>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">Enterprise infrastructure, not another SaaS</h2>
+    <ul class="bullets"><li>Where data is critical: banking, retail, public sector, industry</li><li>Local-first deployment is an advantage, not a limitation</li><li>Model: platform + implementation + support</li><li>Entry point: one incident scenario, then scale to the whole agent fleet</li></ul>
+    
+  </div>
+  <div class="slide-foot">10 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> The product is infrastructure for all agents in a company, not another agent. We start with one process — an incident — and grow with the fleet. A bank doesn't need to send data to the cloud: the perimeter stays in-house.</aside>
+</section>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">What already works</h2>
+    <ul class="bullets"><li>Working prototype: API, dashboard, Docker, 3 demo scenarios</li><li>Shared Context, Router, RBAC, Audit, Event Bus — done</li><li>LLM orchestration with graceful degradation</li><li>Open code and tests: the project can be verified, not just watched</li><li>Next: Postgres, rate limiting, load testing, pilots</li></ul>
+    
+  </div>
+  <div class="slide-foot">11 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> These are not slides: every number can be verified by running the repository. At the MVP stage, depth of engineering is our main argument.</aside>
+</section>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">Founder and next step</h2>
+    <ul class="bullets"><li>Boris — solo founder: architecture, backend, AI/ML, frontend, DevOps</li><li>Full cycle in one person: from DB migrations to dashboard and Docker</li><li>Looking for a pilot with 1–2 companies: one process, one incident, 4 weeks</li><li>Contact: bk.kravchenko@yandex.ru</li></ul>
+    
+  </div>
+  <div class="slide-foot">12 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> The project is built solo — a deliberate choice at the MVP stage: speed, depth, and full accountability for quality. After the pilot — first engineering hires for implementation.</aside>
+</section>
+</div>
+</body>
+</html>

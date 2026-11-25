@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentMyco — операционная система для парка ИИ-агентов</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; background:#0f1115; color:#f4f6fb;
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  .deck { display:flex; flex-direction:column; align-items:center; gap:24px; padding:24px; }
+  .meta { text-align:center; color:#aab2c5; padding:8px 0 24px; }
+  .meta h1 { color:#f4f6fb; font-size:34px; margin:0 0 6px; }
+  .slide { position:relative; width:1280px; height:720px; padding:56px 64px;
+    background:#0f1115; color:#f4f6fb; border:1px solid #222633; border-radius:12px;
+    box-shadow:0 6px 24px rgba(0,0,0,0.08); overflow:hidden;
+    display:flex; flex-direction:column; }
+  .slide-body { flex:1; display:flex; flex-direction:column; justify-content:center; }
+  .slide-title { font-size:36px; line-height:1.2; margin:0 0 20px; color:#f4f6fb; }
+  .bullets { font-size:24px; line-height:1.5; margin:0; padding-left:28px; }
+  .bullets li { margin:8px 0; }
+  .bullets li::marker { color:#3b82f6; }
+  .slide-img { max-width:100%; max-height:420px; object-fit:contain; margin-top:16px; border-radius:8px; }
+  .slide-foot { position:absolute; bottom:20px; right:28px; color:#aab2c5; font-size:14px; }
+  .notes { color:#aab2c5; font-size:15px; border-top:1px dashed #2a2f3d; padding-top:10px; margin-top:10px; }
+  @media print {
+    body { background:#fff; }
+    .deck { gap:0; padding:0; }
+    .meta { padding:0 0 12px; }
+    .slide { page-break-after:always; break-after:page; border:0; border-radius:0;
+      box-shadow:none; width:1280px; height:720px; }
+  }
+</style>
+<style>@media print{@page{size:1280px 720px;margin:0}html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.deck{gap:0!important;padding:0!important}.meta{display:none!important}.slide{page-break-after:always;break-after:page}.slide:last-of-type{page-break-after:auto!important;break-after:auto!important}}</style></head>
+<body>
+<div class="deck">
+  <header class="meta">
+    <h1>AgentMyco — операционная система для парка ИИ-агентов</h1>
+    <div>Борис · AgentMyco · Create AI Agent Championship 2026</div>
+    
+  </header>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">AgentMyco</h2>
+    <ul class="bullets"><li>Операционная система для парка ИИ-агентов</li><li>Общая память · маршрутизация по компетенциям · RBAC · аудит</li><li>Create AI Agent Championship · Best Business AI Agent · 2026</li></ul>
+    <img class="slide-img" src="https://agenthere.ru/api/mcp/media/images/a0ac91feb4dd4d42804fd3dbd8a873c9.png" alt="">
+  </div>
+  <div class="slide-foot">1 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> Я не делаю ещё одного агента. Я делаю сеть, которая соединяет всех агентов компании — как мицелий соединяет деревья в лесу: у каждого свой опыт, но ресурсы и сигналы общие.</aside>
+</section>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">Агенты изолированы — компания платит за это временем</h2>
+    <ul class="bullets"><li>Каждый агент собирает свои данные заново — дублирование усилий</li><li>Агенты не знают друг о друге: нет общей памяти и обмена находками</li><li>Координация — вручную: чаты, письма, совещания</li><li>Один инцидент: ~2 часа координации и до ~1 млн ₽ потерь</li></ul>
+    <img class="slide-img" src="https://agenthere.ru/api/mcp/media/images/1729aaef2fd94deaae2abf29036446c3.png" alt="">
+  </div>
+  <div class="slide-foot">2 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> 47 жалоб на доставку за час. Support видит проблему, Analytics не знает, Logistics не в курсе. Пока люди связывают их вручную, проходят часы — и компания теряет деньги на отменах и компенсациях.</aside>
+</section>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">Парк агентов растёт — а связности нет</h2>
+    <ul class="bullets"><li>Каждый вендор приносит своего агента: поддержка, аналитика, логистика, DevOps</li><li>Компания получает набор инструментов, а не систему</li><li>Без общей памяти опыт одного агента не становится опытом компании</li><li>Без RBAC и аудита агентов нельзя пускать в критичные процессы</li></ul>
+    
+  </div>
+  <div class="slide-foot">3 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> Рынок агентов растёт быстрее, чем инфраструктура координации. Побеждает не тот, у кого больше агентов, а тот, у кого они работают как сеть.</aside>
+</section>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">AgentMyco — мицелий для ваших агентов</h2>
+    <ul class="bullets"><li>Shared Context: общая семантическая память с правами доступа и TTL</li><li>Task Router: исполнитель подбирается по компетенциям, а не по названию</li><li>RBAC: 13 прав, API-ключи с хешированием, роли</li><li>Audit trail: каждый шаг записан и выгружается для регулятора</li></ul>
+    <img class="slide-img" src="https://agenthere.ru/api/mcp/media/images/645704dd6eab4721ae835c479fa4ebbf.png" alt="">
+  </div>
+  <div class="slide-foot">4 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> Четыре столпа. Любой агент публикует находку в общий контекст, любой другой находит её по смыслу. Платформа решает, кто исполнитель, и записывает каждый шаг.</aside>
+</section>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">Один контур вместо ручной координации</h2>
+    <ul class="bullets"><li>1. Агент публикует событие в Shared Context</li><li>2. Остальные находят его семантическим поиском</li><li>3. Задача описывается компетенциями — роутер собирает набор агентов</li><li>4. Исполнитель стартует, присылает результат, решение остаётся в памяти</li><li>5. Каждый шаг — в audit trail</li></ul>
+    
+  </div>
+  <div class="slide-foot">5 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> Всё через один API. Демо поднимается одной командой без внешних сервисов — SQLite и вектор в памяти. Для продакшена те же настройки переключают Postgres, Chroma и Ollama.</aside>
+</section>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">Инцидент TechStore: 10:00 → 10:25</h2>
+    <ul class="bullets"><li>Support публикует критический инцидент в общий контекст</li><li>Investigators ищут улики по смыслу и возвращают находки в сеть</li><li>LLM строит план: severity, корневая причина, компетенции</li><li>Роутер назначает Ops и Support по компетенциям</li><li>Решение уходит в контекст — и остаётся в компании</li></ul>
+    
+  </div>
+  <div class="slide-foot">6 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> Сейчас покажем живой прогон: python scripts/scenario_incident.py. Без Ollama — на заглушке, чтобы демо работало на любом ноутбуке жюри. На живой модели план строит qwen2.5-coder:7b.</aside>
+</section>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">Сеть накапливает опыт</h2>
+    <ul class="bullets"><li>Первый инцидент оставляет решение в общем контексте</li><li>Второй инцидент стартует уже с этим знанием</li><li>Память принадлежит компании, а не вендору агента</li><li>Новый агент получает доступ к накопленному опыту в момент подключения</li></ul>
+    
+  </div>
+  <div class="slide-foot">7 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> Это главный эффект сети: каждый инцидент делает следующий быстрее. Агент ушёл — знание осталось. Вендора можно сменить, накопленный контекст — нет.</aside>
+</section>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">Падение LLM не роняет контур</h2>
+    <ul class="bullets"><li>Обязательный mock-фолбэк: план строится даже без модели</li><li>Подмена видна честно: degraded=True и причина в аудит-логе</li><li>Ключи агентов хранятся хешированными, доступ — по RBAC</li><li>Local-first: Ollama и эмбеддинги внутри контура — данные не уходят</li><li>219 автотестов, включая приёмку при выключенной Ollama</li></ul>
+    
+  </div>
+  <div class="slide-foot">8 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> LLM специально вынесена из пути поиска и маршрутизации. Модель влияет только на план — и её отказ не может назначить неподходящего исполнителя. Это архитектурное ограничение, а не пожелание.</aside>
+</section>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">Цифры, которые можно проверить</h2>
+    <ul class="bullets"><li>2 часа → 25 минут: время реакции на инцидент</li><li>~800 тыс ₽ экономии на инцидент (оценка)</li><li>20–30 млн ₽ в год при 2–3 инцидентах в месяц (оценка)</li><li>recall@3 = 0.83 на multilingual-эмбеддингах</li><li>219 тестов: 216 passed, 3 skipped</li></ul>
+    
+  </div>
+  <div class="slide-foot">9 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> Оценки экономии — допущения из питч-модели, их можно пересчитать под конкретную компанию. Всё техническое — замерено: скрипт measure_retrieval.py воспроизводит цифры поиска, pytest — тесты.</aside>
+</section>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">Enterprise-инфраструктура, а не ещё один SaaS</h2>
+    <ul class="bullets"><li>Где критичны данные: банки, ритейл, госсектор, промышленность</li><li>Локальный контур — преимущество, а не ограничение</li><li>Модель: платформа + внедрение + поддержка</li><li>Точка входа: один инцидентный сценарий, затем масштабирование на парк агентов</li></ul>
+    
+  </div>
+  <div class="slide-foot">10 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> Продукт — не агент, а инфраструктура под всех агентов компании. Начинаем с одного процесса — инцидента — и растём вместе с парком. Банку не нужно отправлять данные в облако: контур остаётся внутри.</aside>
+</section>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">Что уже работает</h2>
+    <ul class="bullets"><li>Рабочий прототип: API, дашборд, Docker, 3 демо-сценария</li><li>Shared Context, Router, RBAC, Audit, Event Bus — готовы</li><li>LLM-оркестрация с деградацией без модели</li><li>Открытый код и тесты: проект можно проверить, а не только посмотреть</li><li>Дальше: Postgres, rate limiting, нагрузочное тестирование, пилоты</li></ul>
+    
+  </div>
+  <div class="slide-foot">11 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> Это не слайды: любую цифру можно проверить, запустив репозиторий. На стадии MVP глубина проработки — наш главный аргумент.</aside>
+</section>
+<section class="slide">
+  <div class="slide-body">
+    <h2 class="slide-title">Основатель и следующий шаг</h2>
+    <ul class="bullets"><li>Борис — соло-основатель: архитектура, backend, AI/ML, frontend, DevOps</li><li>Полный цикл в одном человеке: от миграций БД до дашборда и Docker</li><li>Ищу пилот с 1–2 компаниями: один процесс, один инцидент, 4 недели</li><li>Контакт: bk.kravchenko@yandex.ru</li></ul>
+    
+  </div>
+  <div class="slide-foot">12 / 12</div>
+  <aside class="notes"><strong>Заметки:</strong> Проект сделан соло — это осознанный выбор на стадии MVP: скорость, глубина и полная ответственность за качество. После пилота — первые инженерные hires под внедрение.</aside>
+</section>
+</div>
+</body>
+</html>
