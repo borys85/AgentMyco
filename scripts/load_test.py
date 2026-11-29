@@ -5,6 +5,7 @@
     python scripts/load_test.py
     python scripts/load_test.py --contexts 2000 --requests 500 --concurrency 25
     python scripts/load_test.py --base-url http://localhost:8000   # по сети
+    python scripts/load_test.py --vector-store chroma --seed-concurrency 4
     python scripts/load_test.py --json load.json                  # машинный отчёт
 
 Показывает p50/p95/p99, пропускную способность и долю ошибок для чтения,
@@ -116,6 +117,18 @@ def parse_args() -> argparse.Namespace:
         help="EMBEDDING_BACKEND для замера: hash, sentence-transformers, ollama",
     )
     parser.add_argument(
+        "--vector-store",
+        default="memory",
+        help="VECTOR_STORE: memory (in-memory cosine) или chroma (sqlite-файл)",
+    )
+    parser.add_argument(
+        "--seed-concurrency",
+        type=int,
+        default=8,
+        metavar="N",
+        help="параллельность наполнения базы (не влияет на замер: он идёт своим пулом)",
+    )
+    parser.add_argument(
         "--db",
         default=None,
         metavar="PATH",
@@ -143,8 +156,18 @@ def build_client(base_url: str | None):
     )
 
 
-async def seed_load_data(client: Any, *, agents: int, contexts: int) -> tuple[str, list[str]]:
-    """Регистрирует агентов и наполняет контекст — данные, на которых меряем."""
+async def seed_load_data(
+    client: Any, *, agents: int, contexts: int, concurrency: int = 8
+) -> tuple[str, list[str]]:
+    """Регистрирует агентов и наполняет контекст — данные, на которых меряем.
+
+    Параллельность наполнения ограничена и отделена от параллельности замера:
+    SQLite берёт блокировку на весь файл, а при повышении read-блокировки до
+    write не дожидается её до ``busy_timeout``, а сразу отвечает
+    ``database is locked``. Двадцать одновременных писателей упираются в это
+    ограничение на самых больших базах; на качество замера это не влияет —
+    замер начинается после наполнения и идёт своим пулом.
+    """
 
     from agentmyco.core.database import init_db
 
@@ -194,7 +217,7 @@ async def seed_load_data(client: Any, *, agents: int, contexts: int) -> tuple[st
     )
     grant.raise_for_status()
 
-    semaphore = asyncio.Semaphore(20)
+    semaphore = asyncio.Semaphore(concurrency)
     regions = ["moscow", "spb", "ekb", "nsk", "krd"]
 
     async def publish(index: int) -> None:
@@ -385,11 +408,15 @@ async def main() -> int:
         db_path.unlink(missing_ok=True)
 
     os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{db_path.as_posix()}"
-    os.environ["VECTOR_STORE"] = "memory"
+    os.environ["VECTOR_STORE"] = arguments.vector_store
     os.environ["EMBEDDING_BACKEND"] = arguments.embedding
     os.environ["ADMIN_API_KEY"] = ADMIN_KEY
     os.environ["REINDEX_ON_STARTUP"] = "false"
     os.environ["LOG_LEVEL"] = "WARNING"
+    if arguments.vector_store == "chroma":
+        # Имя коллекции с меткой времени: иначе предыдущий прогон оставил бы в
+        # Chroma свои векторы, и поиск мерился бы на раздутом индексе.
+        os.environ["CHROMA_COLLECTION"] = f"loadtest_{int(time.time())}"
 
     # httpx пишет INFO на каждый запрос, а их тысячи: лог заглушаем, иначе
     # таблица результатов тонет в логе.
@@ -412,7 +439,10 @@ async def main() -> int:
     scenarios: list[Scenario] = []
     async with build_client(arguments.base_url) as client:
         worker_key, _ = await seed_load_data(
-            client, agents=arguments.agents, contexts=arguments.contexts
+            client,
+            agents=arguments.agents,
+            contexts=arguments.contexts,
+            concurrency=arguments.seed_concurrency,
         )
         print("Готово. Прогрев и замер...\n")
         for name, call in build_scenarios(worker_key).items():
