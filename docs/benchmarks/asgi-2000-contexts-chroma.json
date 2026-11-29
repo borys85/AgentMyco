@@ -1,0 +1,62 @@
+[
+  {
+    "endpoint": "GET  /health",
+    "requests": 300,
+    "errors": 0,
+    "seconds": 0.0498,
+    "rps": 6026.06,
+    "p50_ms": 0.156,
+    "p95_ms": 0.192,
+    "p99_ms": 0.246
+  },
+  {
+    "endpoint": "GET  /api/v1/agents",
+    "requests": 300,
+    "errors": 0,
+    "seconds": 0.5977,
+    "rps": 501.93,
+    "p50_ms": 22.361,
+    "p95_ms": 57.191,
+    "p99_ms": 97.76
+  },
+  {
+    "endpoint": "GET  /api/v1/audit/logs",
+    "requests": 300,
+    "errors": 0,
+    "seconds": 1.0773,
+    "rps": 278.46,
+    "p50_ms": 49.337,
+    "p95_ms": 84.973,
+    "p99_ms": 138.238
+  },
+  {
+    "endpoint": "POST /api/v1/context/query",
+    "requests": 300,
+    "errors": 0,
+    "seconds": 9.0045,
+    "rps": 33.32,
+    "p50_ms": 458.574,
+    "p95_ms": 637.462,
+    "p99_ms": 731.789
+  },
+  {
+    "endpoint": "POST /api/v1/context/publish",
+    "requests": 300,
+    "errors": 0,
+    "seconds": 7.1757,
+    "rps": 41.81,
+    "p50_ms": 95.98,
+    "p95_ms": 1205.428,
+    "p99_ms": 2580.696
+  },
+  {
+    "endpoint": "POST /tasks/submit + route",
+    "requests": 300,
+    "errors": 0,
+    "seconds": 2.6361,
+    "rps": 113.81,
+    "p50_ms": 12.856,
+    "p95_ms": 553.715,
+    "p99_ms": 1216.75
+  }
+]
