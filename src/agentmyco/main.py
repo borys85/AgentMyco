@@ -12,13 +12,19 @@ from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 
 from agentmyco.api.v1.router import api_router
 from agentmyco.config import Settings, get_settings
 from agentmyco.core.database import dispose_engine, init_db
 from agentmyco.core.exceptions import AgentMycoError
+from agentmyco.core.metrics import MetricsMiddleware, get_metrics
+from agentmyco.core.rate_limit import RateLimitMiddleware, SlidingWindowLimiter
 from agentmyco.embeddings import get_embedder
+
+# Проверки живости и сборщик метрик не должны упижаться в лимит: зонд Prometheus
+# или k8s идёт часто и легитимно.
+_RATE_LIMIT_EXEMPT = ("/health", "/metrics")
 
 settings = get_settings()
 
@@ -102,6 +108,15 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    # Порядок добавления обратный порядку исполнения: последний добавленный
+    # становится внешним слоем. Поэтому лимитер — первым (внутри всех), затем
+    # метрики, чтобы они видели и отказы 429, и в конце CORS — самым внешним,
+    # иначе браузер не смог бы прочитать ответ 429.
+    limiter = SlidingWindowLimiter(settings.rate_limit_per_minute)
+    app.state.rate_limiter = limiter
+
+    app.add_middleware(RateLimitMiddleware, limiter=limiter, exempt_prefixes=_RATE_LIMIT_EXEMPT)
+    app.add_middleware(MetricsMiddleware)
     app.add_middleware(CORSMiddleware, **_cors_kwargs(settings))
 
     @app.exception_handler(AgentMycoError)
@@ -118,6 +133,24 @@ def create_app() -> FastAPI:
             "vector_store": settings.vector_store,
             "embedding_backend": settings.embedding_backend,
         }
+
+    @app.get(
+        "/metrics",
+        tags=["service"],
+        summary="Метрики в текстовом формате Prometheus",
+        response_class=PlainTextResponse,
+    )
+    async def metrics() -> PlainTextResponse:
+        """Счётчики запросов и длительности по маршрутам — для Prometheus/Grafana."""
+
+        body = get_metrics().render(
+            info={
+                "version": settings.app_version,
+                "vector_store": settings.vector_store,
+                "embedding_backend": settings.embedding_backend,
+            }
+        )
+        return PlainTextResponse(body, media_type="text/plain; version=0.0.4; charset=utf-8")
 
     app.include_router(api_router)
     return app

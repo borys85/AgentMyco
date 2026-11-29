@@ -77,10 +77,12 @@ class ContextService:
         hits = await self._vectors.query(
             payload.query, limit=payload.n_results * 4, candidate_ids=live_ids
         )
+        # Один пакетный запрос вместо get_by_id на каждого кандидата.
+        records = await self._repo.get_many_by_ids([hit.id for hit in hits])
 
         results: list[dict[str, Any]] = []
         for hit in hits:
-            record = await self._repo.get_by_id(hit.id)
+            record = records.get(hit.id)
             if record is None:
                 continue
             if not self._can_read(principal, record, readable_owners):
