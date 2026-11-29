@@ -11,7 +11,9 @@ import logging
 from collections.abc import AsyncIterator
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
+from sqlalchemy import event
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -42,6 +44,38 @@ class Base(DeclarativeBase):
 
 _engine: AsyncEngine | None = None
 _session_factory: async_sessionmaker[AsyncSession] | None = None
+
+# SQLite блокирует базу на уровне файла, поэтому второй параллельный писатель без
+# ожидания получает ``database is locked`` немедленно. busy_timeout даёт ему
+# столько миллисекунд на ожидание блокировки, а WAL дополнительно разрешает
+# чтение во время записи. Нагрузочный тест на 20 параллельных публикации
+# контекста падал без этих настроек уже на наполнении базы.
+_SQLITE_BUSY_TIMEOUT_MS = 5000
+
+
+def _apply_sqlite_pragmas(dbapi_connection: Any, _connection_record: Any) -> None:
+    """Включает WAL и ожидание блокировки на каждом новом соединении SQLite.
+
+    ``synchronous=NORMAL`` безопасен в WAL: база не портится при падении процесса,
+    теряются лишь последние транзакции незакрытого момента. Для ``:memory:`` базы
+    pragma ``journal_mode`` сама отвечает ``memory`` — это ожидаемо и не ошибка.
+    """
+
+    cursor = dbapi_connection.cursor()
+    try:
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA synchronous=NORMAL")
+        cursor.execute(f"PRAGMA busy_timeout={_SQLITE_BUSY_TIMEOUT_MS}")
+    finally:
+        cursor.close()
+
+
+def _enable_sqlite_concurrency(engine: AsyncEngine, database_url: str) -> None:
+    """Навешивает pragma-обработчик, если подключены SQLite, а не Postgres."""
+
+    if not make_url(database_url).drivername.startswith("sqlite"):
+        return
+    event.listen(engine.sync_engine, "connect", _apply_sqlite_pragmas)
 
 
 def _ensure_sqlite_dir(database_url: str) -> None:
@@ -78,6 +112,7 @@ def get_engine() -> AsyncEngine:
         database_url = get_settings().database_url
         _ensure_sqlite_dir(database_url)
         _engine = create_async_engine(database_url, echo=False, future=True)
+        _enable_sqlite_concurrency(_engine, database_url)
     return _engine
 
 

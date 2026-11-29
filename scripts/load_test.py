@@ -380,7 +380,9 @@ def to_json(scenarios: list[Scenario]) -> list[dict[str, Any]]:
 async def main() -> int:
     arguments = parse_args()
     db_path = Path(arguments.db) if arguments.db else Path(tempfile.gettempdir()) / "load_test.db"
-    db_path.unlink(missing_ok=True)
+    if not arguments.base_url:
+        # В сетевом режиме базой владеет запущенный сервер: удалять её нельзя.
+        db_path.unlink(missing_ok=True)
 
     os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{db_path.as_posix()}"
     os.environ["VECTOR_STORE"] = "memory"
