@@ -1,6 +1,6 @@
 {
   "title": "AgentMyco — the operating system for your AI agent fleet",
-  "author": "Boris · AgentMyco · Create AI Agent Championship 2026",
+  "author": "Borys Kravchenko · AgentMyco · Create AI Agent Championship 2026",
   "theme": "dark",
   "ratio": "16:9",
   "slides": [
@@ -124,7 +124,7 @@
     {
       "title": "Founder and next step",
       "bullets": [
-        "Boris — solo founder: architecture, backend, AI/ML, frontend, DevOps",
+        "Borys Kravchenko — solo founder: architecture, backend, AI/ML, frontend, DevOps",
         "Full cycle in one person: from DB migrations to dashboard and Docker",
         "Looking for a pilot with 1–2 companies: one process, one incident, 4 weeks",
         "Contact: bk.kravchenko@yandex.ru"

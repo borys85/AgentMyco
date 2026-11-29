@@ -1,6 +1,6 @@
 {
   "title": "AgentMyco — операционная система для парка ИИ-агентов",
-  "author": "Борис · AgentMyco · Create AI Agent Championship 2026",
+  "author": "Борис Кравченко · AgentMyco · Create AI Agent Championship 2026",
   "theme": "dark",
   "ratio": "16:9",
   "slides": [
@@ -124,7 +124,7 @@
     {
       "title": "Основатель и следующий шаг",
       "bullets": [
-        "Борис — соло-основатель: архитектура, backend, AI/ML, frontend, DevOps",
+        "Борис Кравченко — соло-основатель: архитектура, backend, AI/ML, frontend, DevOps",
         "Полный цикл в одном человеке: от миграций БД до дашборда и Docker",
         "Ищу пилот с 1–2 компаниями: один процесс, один инцидент, 4 недели",
         "Контакт: bk.kravchenko@yandex.ru"
