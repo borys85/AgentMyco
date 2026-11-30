@@ -105,7 +105,7 @@
 <section class="slide">
   <div class="slide-body">
     <h2 class="slide-title">Падение LLM не роняет контур</h2>
-    <ul class="bullets"><li>Обязательный mock-фолбэк: план строится даже без модели</li><li>Подмена видна честно: degraded=True и причина в аудит-логе</li><li>Ключи агентов хранятся хешированными, доступ — по RBAC</li><li>Local-first: Ollama и эмбеддинги внутри контура — данные не уходят</li><li>219 автотестов, включая приёмку при выключенной Ollama</li></ul>
+    <ul class="bullets"><li>Обязательный mock-фолбэк: план строится даже без модели</li><li>Подмена видна честно: degraded=True и причина в аудит-логе</li><li>Ключи агентов хранятся хешированными, доступ — по RBAC</li><li>Local-first: Ollama и эмбеддинги внутри контура — данные не уходят</li><li>248 автотестов, включая приёмку при выключенной Ollama</li></ul>
     
   </div>
   <div class="slide-foot">8 / 12</div>
@@ -114,7 +114,7 @@
 <section class="slide">
   <div class="slide-body">
     <h2 class="slide-title">Цифры, которые можно проверить</h2>
-    <ul class="bullets"><li>2 часа → 25 минут: время реакции на инцидент</li><li>~800 тыс ₽ экономии на инцидент (оценка)</li><li>20–30 млн ₽ в год при 2–3 инцидентах в месяц (оценка)</li><li>recall@3 = 0.83 на multilingual-эмбеддингах</li><li>219 тестов: 216 passed, 3 skipped</li><li>Нагрузочный тест: p50 поиска 172 мс, 0 ошибок на 10 клиентов</li><li>Масштаб 2000 записей: 459 мс на ChromaDB против 798 мс в памяти</li></ul>
+    <ul class="bullets"><li>2 часа → 25 минут: время реакции на инцидент</li><li>~800 тыс ₽ экономии на инцидент (оценка)</li><li>20–30 млн ₽ в год при 2–3 инцидентах в месяц (оценка)</li><li>recall@3 = 0.83 на multilingual-эмбеддингах</li><li>248 тестов: 245 passed, 3 skipped</li><li>Нагрузочный тест: p50 поиска 172 мс, 0 ошибок на 10 клиентов</li><li>Масштаб 2000 записей: 459 мс на ChromaDB против 798 мс в памяти</li></ul>
     
   </div>
   <div class="slide-foot">9 / 12</div>
@@ -132,7 +132,7 @@
 <section class="slide">
   <div class="slide-body">
     <h2 class="slide-title">Что уже работает</h2>
-    <ul class="bullets"><li>Рабочий прототип: API, дашборд, Docker, 3 демо-сценария</li><li>Shared Context, Router, RBAC, Audit, Event Bus, метрики и rate limiting</li><li>Открытый код и 219 тестов: проект можно проверить, а не только посмотреть</li><li>Дальше: Postgres и пилоты с 1–2 компаниями</li></ul>
+    <ul class="bullets"><li>Рабочий прототип: API, дашборд, Docker, 3 демо-сценария</li><li>Shared Context, Router, RBAC, Audit, Event Bus, метрики и rate limiting</li><li>Открытый код и 248 тестов: проект можно проверить, а не только посмотреть</li><li>Дальше: Postgres и пилоты с 1–2 компаниями</li></ul>
     <img class="slide-img shot" src="screenshots/01-incident.png" alt="">
   </div>
   <div class="slide-foot">11 / 12</div>

@@ -85,7 +85,7 @@
         "The substitution is visible: degraded=True and the reason in the audit log",
         "Agent keys are stored hashed, access is enforced by RBAC",
         "Local-first: Ollama and embeddings stay inside the perimeter — no data leaves",
-        "219 automated tests, including acceptance with Ollama switched off"
+        "248 automated tests, including acceptance with Ollama switched off"
       ],
       "notes": "The LLM is deliberately kept out of the search and routing path. The model only affects the plan — and its failure cannot assign an unsuitable executor. This is an architectural constraint, not a wish."
     },
@@ -96,7 +96,7 @@
         "~$10K saved per incident (estimate)",
         "~$250K–$350K per year at 2–3 incidents a month (estimate)",
         "recall@3 = 0.83 with multilingual embeddings",
-        "219 tests: 216 passed, 3 skipped",
+        "248 tests: 245 passed, 3 skipped",
         "Load test: search p50 172 ms, zero errors at 10 clients",
         "At 2,000 records: 459 ms on ChromaDB vs 798 ms in memory"
       ],
@@ -117,7 +117,7 @@
       "bullets": [
         "Working prototype: API, dashboard, Docker, 3 demo scenarios",
         "Shared Context, Router, RBAC, Audit, Event Bus, metrics and rate limiting",
-        "Open code and 219 tests: the project can be verified, not just watched",
+        "Open code and 248 tests: the project can be verified, not just watched",
         "Next: Postgres and pilots with 1–2 companies"
       ],
       "image": "screenshots/01-incident.png",

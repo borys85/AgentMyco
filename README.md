@@ -281,7 +281,7 @@ LLM деградировала   : LLMUnavailableError: Ollama недоступ�
 | Демо-данные (seed)       | готово | `seed.py`, `scripts/seed.py` (5 агентов, 1000 контекстов, таймлайн инцидента) |
 | Запуск в Docker          | готово | `Dockerfile`, `docker-compose.yml`, CI-задача `docker-e2e` |
 | CORS + аудит зависимостей | готово | `config.py`, `main.py`, `make audit`          |
-| Тесты                    | 219 шт. | `tests/` (`pytest -q`)                      |
+| Тесты                    | 248 шт. | `tests/` (`pytest -q`)                      |
 
 ## API
 
