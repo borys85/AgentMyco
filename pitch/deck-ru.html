@@ -31,7 +31,7 @@
       box-shadow:none; width:1280px; height:720px; }
   }
 </style>
-<style>@media print{@page{size:1280px 720px;margin:0}html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.deck{gap:0!important;padding:0!important}.meta{display:none!important}.slide{page-break-after:always;break-after:page}.slide:last-of-type{page-break-after:auto!important;break-after:auto!important}}</style></head>
+<style>.slide-img.shot{max-height:300px;width:auto}</style><style>@media print{@page{size:1280px 720px;margin:0}html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.deck{gap:0!important;padding:0!important}.meta{display:none!important}.slide{page-break-after:always;break-after:page}.slide:last-of-type{page-break-after:auto!important;break-after:auto!important}}</style></head>
 <body>
 <div class="deck">
   <header class="meta">
@@ -87,11 +87,11 @@
 <section class="slide">
   <div class="slide-body">
     <h2 class="slide-title">Инцидент TechStore: 10:00 → 10:25</h2>
-    <ul class="bullets"><li>Support публикует критический инцидент в общий контекст</li><li>Investigators ищут улики по смыслу и возвращают находки в сеть</li><li>LLM строит план: severity, корневая причина, компетенции</li><li>Роутер назначает Ops и Support по компетенциям</li><li>Решение уходит в контекст — и остаётся в компании</li></ul>
-    
+    <ul class="bullets"><li>Support публикует критический инцидент в общий контекст</li><li>Investigators ищут улики по смыслу и возвращают находки в сеть</li><li>LLM строит план: severity, корневая причина, компетенции</li><li>Роутер назначает Ops и Support, решение остаётся в компании</li></ul>
+    <img class="slide-img shot" src="screenshots/03-terminal.png" alt="">
   </div>
   <div class="slide-foot">6 / 12</div>
-  <aside class="notes"><strong>Заметки:</strong> Сейчас покажем живой прогон: python scripts/scenario_incident.py. Без Ollama — на заглушке, чтобы демо работало на любом ноутбуке жюри. На живой модели план строит qwen2.5-coder:7b.</aside>
+  <aside class="notes"><strong>Заметки:</strong> Скриншот выше — живой прогон python scripts/scenario_incident.py. Без Ollama план строит заглушка, чтобы демо работало на любом ноутбуке жюри. На живой модели план пишет qwen2.5-coder:7b.</aside>
 </section>
 <section class="slide">
   <div class="slide-body">
@@ -114,11 +114,11 @@
 <section class="slide">
   <div class="slide-body">
     <h2 class="slide-title">Цифры, которые можно проверить</h2>
-    <ul class="bullets"><li>2 часа → 25 минут: время реакции на инцидент</li><li>~800 тыс ₽ экономии на инцидент (оценка)</li><li>20–30 млн ₽ в год при 2–3 инцидентах в месяц (оценка)</li><li>recall@3 = 0.83 на multilingual-эмбеддингах</li><li>219 тестов: 216 passed, 3 skipped</li></ul>
+    <ul class="bullets"><li>2 часа → 25 минут: время реакции на инцидент</li><li>~800 тыс ₽ экономии на инцидент (оценка)</li><li>20–30 млн ₽ в год при 2–3 инцидентах в месяц (оценка)</li><li>recall@3 = 0.83 на multilingual-эмбеддингах</li><li>219 тестов: 216 passed, 3 skipped</li><li>Нагрузочный тест: p50 поиска 172 мс, 0 ошибок на 10 клиентов</li><li>Масштаб 2000 записей: 459 мс на ChromaDB против 798 мс в памяти</li></ul>
     
   </div>
   <div class="slide-foot">9 / 12</div>
-  <aside class="notes"><strong>Заметки:</strong> Оценки экономии — допущения из питч-модели, их можно пересчитать под конкретную компанию. Всё техническое — замерено: скрипт measure_retrieval.py воспроизводит цифры поиска, pytest — тесты.</aside>
+  <aside class="notes"><strong>Заметки:</strong> Оценки экономии — допущения из питч-модели, их можно пересчитать под конкретную компанию. Всё техническое — замерено: measure_retrieval.py воспроизводит цифры поиска, scripts/load_test.py — цифры нагрузки (отчёты в docs/benchmarks), pytest — тесты.</aside>
 </section>
 <section class="slide">
   <div class="slide-body">
@@ -132,11 +132,11 @@
 <section class="slide">
   <div class="slide-body">
     <h2 class="slide-title">Что уже работает</h2>
-    <ul class="bullets"><li>Рабочий прототип: API, дашборд, Docker, 3 демо-сценария</li><li>Shared Context, Router, RBAC, Audit, Event Bus — готовы</li><li>LLM-оркестрация с деградацией без модели</li><li>Открытый код и тесты: проект можно проверить, а не только посмотреть</li><li>Дальше: Postgres, rate limiting, нагрузочное тестирование, пилоты</li></ul>
-    
+    <ul class="bullets"><li>Рабочий прототип: API, дашборд, Docker, 3 демо-сценария</li><li>Shared Context, Router, RBAC, Audit, Event Bus, метрики и rate limiting</li><li>Открытый код и 219 тестов: проект можно проверить, а не только посмотреть</li><li>Дальше: Postgres и пилоты с 1–2 компаниями</li></ul>
+    <img class="slide-img shot" src="screenshots/01-incident.png" alt="">
   </div>
   <div class="slide-foot">11 / 12</div>
-  <aside class="notes"><strong>Заметки:</strong> Это не слайды: любую цифру можно проверить, запустив репозиторий. На стадии MVP глубина проработки — наш главный аргумент.</aside>
+  <aside class="notes"><strong>Заметки:</strong> Снимок выше — экран Incident дашборда на живых данных. Это не слайды: любую цифру можно проверить, запустив репозиторий. На стадии MVP глубина проработки — наш главный аргумент.</aside>
 </section>
 <section class="slide">
   <div class="slide-body">

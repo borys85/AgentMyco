@@ -31,7 +31,7 @@
       box-shadow:none; width:1280px; height:720px; }
   }
 </style>
-<style>@media print{@page{size:1280px 720px;margin:0}html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.deck{gap:0!important;padding:0!important}.meta{display:none!important}.slide{page-break-after:always;break-after:page}.slide:last-of-type{page-break-after:auto!important;break-after:auto!important}}</style></head>
+<style>.slide-img.shot{max-height:300px;width:auto}</style><style>@media print{@page{size:1280px 720px;margin:0}html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.deck{gap:0!important;padding:0!important}.meta{display:none!important}.slide{page-break-after:always;break-after:page}.slide:last-of-type{page-break-after:auto!important;break-after:auto!important}}</style></head>
 <body>
 <div class="deck">
   <header class="meta">
@@ -87,11 +87,11 @@
 <section class="slide">
   <div class="slide-body">
     <h2 class="slide-title">TechStore incident: 10:00 → 10:25</h2>
-    <ul class="bullets"><li>Support publishes a critical incident to shared context</li><li>Investigators search for evidence by meaning and return findings to the network</li><li>The LLM builds a plan: severity, root cause, capabilities</li><li>The router assigns Ops and Support by capabilities</li><li>The resolution goes back to context — and stays with the company</li></ul>
-    
+    <ul class="bullets"><li>Support publishes a critical incident into the shared context</li><li>Investigators find evidence by meaning and return findings to the network</li><li>The LLM builds the plan: severity, root cause, capabilities</li><li>The router assigns Ops and Support; the decision stays in the company</li></ul>
+    <img class="slide-img shot" src="screenshots/03-terminal.png" alt="">
   </div>
   <div class="slide-foot">6 / 12</div>
-  <aside class="notes"><strong>Заметки:</strong> Now we run it live: python scripts/scenario_incident.py. Without Ollama — on a mock, so the demo works on any laptop. On a live model the plan is built by qwen2.5-coder:7b.</aside>
+  <aside class="notes"><strong>Заметки:</strong> The screenshot above is a live run of python scripts/scenario_incident.py. Without Ollama the plan is built by the stub, so the demo works on any judge's laptop. With a live model the plan is written by qwen2.5-coder:7b.</aside>
 </section>
 <section class="slide">
   <div class="slide-body">
@@ -114,11 +114,11 @@
 <section class="slide">
   <div class="slide-body">
     <h2 class="slide-title">Numbers you can verify</h2>
-    <ul class="bullets"><li>2 hours → 25 minutes: incident response time</li><li>~$10K saved per incident (estimate)</li><li>~$250K–$350K per year at 2–3 incidents a month (estimate)</li><li>recall@3 = 0.83 with multilingual embeddings</li><li>219 tests: 216 passed, 3 skipped</li></ul>
+    <ul class="bullets"><li>2 hours → 25 minutes: incident response time</li><li>~$10K saved per incident (estimate)</li><li>~$250K–$350K per year at 2–3 incidents a month (estimate)</li><li>recall@3 = 0.83 with multilingual embeddings</li><li>219 tests: 216 passed, 3 skipped</li><li>Load test: search p50 172 ms, zero errors at 10 clients</li><li>At 2,000 records: 459 ms on ChromaDB vs 798 ms in memory</li></ul>
     
   </div>
   <div class="slide-foot">9 / 12</div>
-  <aside class="notes"><strong>Заметки:</strong> The savings are pitch-model assumptions; they can be recalculated for a specific company. Everything technical is measured: measure_retrieval.py reproduces the search numbers, pytest reproduces the tests.</aside>
+  <aside class="notes"><strong>Заметки:</strong> The savings are pitch-model assumptions; they can be recalculated for a specific company. Everything technical is measured: measure_retrieval.py reproduces the search numbers, scripts/load_test.py reproduces the load numbers (reports in docs/benchmarks), pytest reproduces the tests.</aside>
 </section>
 <section class="slide">
   <div class="slide-body">
@@ -132,11 +132,11 @@
 <section class="slide">
   <div class="slide-body">
     <h2 class="slide-title">What already works</h2>
-    <ul class="bullets"><li>Working prototype: API, dashboard, Docker, 3 demo scenarios</li><li>Shared Context, Router, RBAC, Audit, Event Bus — done</li><li>LLM orchestration with graceful degradation</li><li>Open code and tests: the project can be verified, not just watched</li><li>Next: Postgres, rate limiting, load testing, pilots</li></ul>
-    
+    <ul class="bullets"><li>Working prototype: API, dashboard, Docker, 3 demo scenarios</li><li>Shared Context, Router, RBAC, Audit, Event Bus, metrics and rate limiting</li><li>Open code and 219 tests: the project can be verified, not just watched</li><li>Next: Postgres and pilots with 1–2 companies</li></ul>
+    <img class="slide-img shot" src="screenshots/01-incident.png" alt="">
   </div>
   <div class="slide-foot">11 / 12</div>
-  <aside class="notes"><strong>Заметки:</strong> These are not slides: every number can be verified by running the repository. At the MVP stage, depth of engineering is our main argument.</aside>
+  <aside class="notes"><strong>Заметки:</strong> The screenshot above is the dashboard Incident screen on live data. These are not slides: every number can be verified by running the repository. At the MVP stage, depth of engineering is our main argument.</aside>
 </section>
 <section class="slide">
   <div class="slide-body">

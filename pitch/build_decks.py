@@ -25,6 +25,12 @@ PRINT_PATCH = (
     "</style></head>"
 )
 
+# Генератор даёт картинке max-height 420px. Слайд имеет фиксированные 720px и
+# overflow:hidden, поэтому картинка вместе с четырьмя тезисами (заголовок 63px +
+# 4×52px + отступ) молча обрезалась бы снизу на ~50px. Для снимков экрана это
+# критично: у дашборда отсекается нижняя часть таблиц.
+SHOT_PATCH = "<style>.slide-img.shot{max-height:300px;width:auto}</style>"
+
 
 def build(lang: str) -> None:
     html_path = ROOT / f"deck-{lang}.html"
@@ -43,8 +49,14 @@ def build(lang: str) -> None:
         "",
         html,
     )
+    # Локальным снимкам экрана добавляем класс shot (см. SHOT_PATCH выше).
+    html = re.sub(
+        r'<img class="slide-img" src="(screenshots/[^"]+)"',
+        r'<img class="slide-img shot" src="\1"',
+        html,
+    )
     if "size:1280px 720px" not in html:
-        html = html.replace("</head>", PRINT_PATCH, 1)
+        html = html.replace("</head>", SHOT_PATCH + PRINT_PATCH, 1)
     html_path.write_text(html, encoding="utf-8")
 
     subprocess.run(
