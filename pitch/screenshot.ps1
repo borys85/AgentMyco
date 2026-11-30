@@ -1,4 +1,4 @@
-<# .SYNOPSIS
+﻿<# .SYNOPSIS
    Захват окна по заголовку в PNG (PrintWindow + PW_RENDERFULLCONTENT).
    .EXAMPLE
    screenshot.ps1 -Title "AgentMyco" -OutFile "pitch/screenshots/incident.png"

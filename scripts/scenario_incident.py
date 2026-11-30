@@ -21,6 +21,7 @@
 from __future__ import annotations
 
 import asyncio
+import gc
 import os
 import sys
 from pathlib import Path
@@ -37,6 +38,7 @@ os.environ.setdefault("VECTOR_STORE", "memory")
 os.environ.setdefault("EMBEDDING_BACKEND", "hash")
 os.environ.setdefault("LLM_BACKEND", "mock")
 
+from agentmyco.ai.llm_client import get_llm_client  # noqa: E402
 from agentmyco.config import get_settings  # noqa: E402
 from agentmyco.core.database import dispose_engine, get_session_factory, init_db  # noqa: E402
 from agentmyco.core.security import Principal  # noqa: E402
@@ -147,7 +149,6 @@ async def main() -> None:
     await init_db()
 
     settings = get_settings()
-    from agentmyco.ai.llm_client import get_llm_client
 
     print("AgentMyco Phase 3 — инцидент TechStore")
     engine = "langgraph" if LANGGRAPH_AVAILABLE else "последовательный движок"
@@ -259,7 +260,16 @@ async def main() -> None:
 
             print("\nСценарий выполнен. Данные: scenario_incident.db")
     finally:
+        # httpx-клиент Ollama держит соединения: без явного закрытия транспорт
+        # собирается уже после остановки цикла и печатает «Event loop is closed»
+        # поверх итога прогона (видно на записи демо).
+        await get_llm_client().aclose()
         await dispose_engine()
+        # Windows: транспорт aiosqlite иногда собирается уже после закрытия цикла,
+        # и его __del__ печатает «RuntimeError: Event loop is closed» поверх итога
+        # прогона. Даём соединениям завершиться и собираем мусор, пока цикл жив.
+        await asyncio.sleep(0.2)
+        gc.collect()
 
 
 if __name__ == "__main__":

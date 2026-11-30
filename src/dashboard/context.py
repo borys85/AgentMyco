@@ -15,19 +15,32 @@ def render() -> None:
 
     # --- Semantic search ---
     st.subheader("🔍 Семантический поиск")
-    col1, col2 = st.columns([4, 1])
-    with col1:
-        query = st.text_input(
-            "Запрос",
-            placeholder="опишите проблему своими словами...",
-            key="ctx_query",
-        )
-    with col2:
-        st.write("")
-        st.write("")
-        n_results = st.number_input("Top-K", min_value=1, max_value=50, value=5, key="ctx_topk")
 
-    if query and st.button("Найти", key="ctx_search_btn"):
+    # Прямая ссылка ?q=... подставляет запрос и сразу показывает результаты —
+    # так экран поиска открывается без ручного ввода (демо и съёмка).
+    preset_query = st.query_params.get("q", "")
+
+    # Форма вместо пары «поле + кнопка»: обычный text_input применяет значение
+    # только по Enter, и до этого кнопка поиска не отрисовывается вовсе — в кадре
+    # остаётся поле с подсказкой «Press Enter to apply». Форма отправляет запрос
+    # кликом по кнопке, без клавиатуры.
+    with st.form("ctx_search_form", border=False):
+        col1, col2, col3 = st.columns([4, 1, 1])
+        with col1:
+            query = st.text_input(
+                "Запрос",
+                value=preset_query,
+                placeholder="опишите проблему своими словами...",
+                key="ctx_query",
+            )
+        with col2:
+            n_results = st.number_input("Top-K", min_value=1, max_value=50, value=5, key="ctx_topk")
+        with col3:
+            st.write("")
+            st.write("")
+            submitted = st.form_submit_button("Найти", use_container_width=True)
+
+    if (submitted or (preset_query and query == preset_query)) and query:
         result = post("/context/query", {"query": query, "n_results": int(n_results)})
         if result:
             hits = result.get("hits", [])

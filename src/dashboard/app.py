@@ -32,6 +32,22 @@ def _init_session_state() -> None:
 
 _init_session_state()
 
+#: Разделы дашборда в порядке навигации.
+PAGES = ["🚨 Incident", "🤖 Agents", "📚 Context", "📋 Tasks", "📜 Audit"]
+
+
+def _initial_page() -> int:
+    """Индекс раздела из ``?page=`` — прямая ссылка на экран.
+
+    Нужен для съёмки и демонстраций: каждый экран открывается отдельным
+    адресом (``?page=agents``) без ручных кликов по навигации.
+    """
+    requested = (st.query_params.get("page") or "").strip().lower()
+    for index, page in enumerate(PAGES):
+        if requested and requested in page.lower():
+            return index
+    return 0
+
 
 def _sidebar() -> None:
     with st.sidebar:
@@ -72,7 +88,8 @@ def _sidebar() -> None:
         # Navigation
         page = st.radio(
             "Навигация",
-            ["🚨 Incident", "🤖 Agents", "📚 Context", "📋 Tasks", "📜 Audit"],
+            PAGES,
+            index=_initial_page(),
             label_visibility="collapsed",
         )
 

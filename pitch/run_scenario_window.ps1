@@ -1,4 +1,4 @@
-# Запуск сценария инцидента в видимом окне — для скриншота терминала.
+﻿# Запуск сценария инцидента в видимом окне — для скриншота терминала.
 # Использование: powershell -NoExit -File pitch/run_scenario_window.ps1
 
 $Host.UI.RawUI.WindowTitle = 'AgentMyco Scenario'
