@@ -118,9 +118,7 @@ def grab(hwnd: int) -> tuple[bytes, int, int] | None:
         gdi32.BitBlt(memory_dc, 0, 0, width, height, window_dc, 0, 0, SRCCOPY)
 
     buffer = ctypes.create_string_buffer(width * height * 4)
-    gdi32.GetDIBits(
-        memory_dc, bitmap, 0, height, buffer, ctypes.byref(info), DIB_RGB_COLORS
-    )
+    gdi32.GetDIBits(memory_dc, bitmap, 0, height, buffer, ctypes.byref(info), DIB_RGB_COLORS)
 
     gdi32.DeleteObject(bitmap)
     gdi32.DeleteDC(memory_dc)
@@ -163,11 +161,30 @@ def main() -> int:
     print(f"window hwnd={hwnd} {width}x{height} fps={args.fps}")
 
     command = [
-        ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
-        "-f", "rawvideo", "-pix_fmt", "bgra",
-        "-s", f"{width}x{height}", "-r", str(args.fps), "-i", "-",
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
-        "-pix_fmt", "yuv420p", args.out,
+        ffmpeg,
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "bgra",
+        "-s",
+        f"{width}x{height}",
+        "-r",
+        str(args.fps),
+        "-i",
+        "-",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-crf",
+        "20",
+        "-pix_fmt",
+        "yuv420p",
+        args.out,
     ]
     proc = subprocess.Popen(command, stdin=subprocess.PIPE)
     assert proc.stdin is not None

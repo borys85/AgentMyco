@@ -20,7 +20,9 @@ param(
     # (LLM=ollama+mock-fallback) — это кадр 06 по сценарию.
     [string]$OllamaBaseUrl = "",
     # Команда в окне: по умолчанию сценарий инцидента, для кадра тестов — pytest.
-    [string]$PyCommand = "python scripts/scenario_incident.py"
+    [string]$PyCommand = "python scripts/scenario_incident.py",
+    # Язык подписей окна: en — для английской версии ролика (ни одного русского слова).
+    [ValidateSet("ru", "en")][string]$Lang = "ru"
 )
 
 $ErrorActionPreference = "Stop"
@@ -36,6 +38,17 @@ Get-Process -ErrorAction SilentlyContinue |
     ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
 Start-Sleep -Seconds 2
 
+# Подписи окна на выбранном языке: в EN-ролике не должно быть кириллицы.
+if ($Lang -eq "en") {
+    $lineHead = "AgentMyco — take $Take (backend=$Backend)"
+    $lineWait = "Run starts in $LeadIn s..."
+    $lineDone = "Take $Take finished."
+} else {
+    $lineHead = "AgentMyco — дубль $Take (backend=$Backend)"
+    $lineWait = "Прогон начнётся через $LeadIn с..."
+    $lineDone = "Дубль $Take завершён."
+}
+
 # Команда внутри окна: заголовок, кодировка, пауза, затем прогон на выбранном бэкенде.
 $inner = @"
 `$Host.UI.RawUI.WindowTitle = '$title'
@@ -44,12 +57,12 @@ Set-Location '$repo'
 `$env:PYTHONIOENCODING = 'utf-8'
 `$env:LLM_BACKEND = '$Backend'
 $(if ($OllamaBaseUrl) { "`$env:OLLAMA_BASE_URL = '$OllamaBaseUrl'" })
-Write-Host 'AgentMyco — дубль $Take (backend=$Backend)'
-Write-Host 'Прогон начнётся через $LeadIn с...'
+Write-Host '$lineHead'
+Write-Host '$lineWait'
 Start-Sleep -Seconds $LeadIn
 $PyCommand
 Write-Host ''
-Write-Host 'Дубль $Take завершён.'
+Write-Host '$lineDone'
 # Хвостовая пауза: итоговая строка (например «245 passed») должна успеть
 # постоять в кадре — на монтаже из неё вырезается финальный акцент.
 Start-Sleep -Seconds 12

@@ -15,14 +15,14 @@
 
 | Time | Shot | What we show | Voice-over |
 |---|---|---|---|
-| 0:00–0:15 | Title card + Incident dashboard | Slow zoom on the incident timeline | "47 delivery complaints in one hour. The support agent sees the problem. Analytics doesn't. Logistics is unaware. Usually this means two hours of manual coordination. AgentMyco closes such an incident in 25 minutes." |
+| 0:00–0:15 | Title card + Incident dashboard | Slow zoom on the incident timeline | "I'm Borys Kravchenko, I'm building AgentMyco — an AI agent coordination platform for companies. It gives agents a shared context, routes tasks by capabilities and records every step in an immutable audit. I'll show how it works on a real incident. 47 delivery complaints in one hour. The support agent sees the problem. Analytics doesn't. Logistics is unaware. Usually this means two hours of manual coordination. AgentMyco closes such an incident in 25 minutes." |
 | 0:15–0:50 | Problem diagram / Agents page | Isolated agents, manual chats | "The problem is not that companies have too few agents. It's that agents are isolated: each has its own memory, its own data, its own vendor. Companies buy tools — and get a set of loners. People spend hours connecting them." |
 | 0:50–1:25 | Solution title + Context page | Four pillars, context publishing | "AgentMyco is a shared nervous system for the agent fleet. Shared semantic context, capability-based routing, access control, immutable audit. Any agent publishes a finding — any other agent finds it by meaning." |
 | 1:25–2:45 | **Terminal: live run** | `python scripts/scenario_incident.py` (80 s = 35 s run + pause + zooms) | "Here is a live run. Three agents: support, analytics, operations. Support publishes a critical incident. Analytics and Ops search for evidence by meaning and return findings to the network. Then the only step that uses an LLM: the plan. Severity — critical. Required capabilities — logistics and communication. The router assembles the executors: Ops and Support, score 0.88. The task is completed, the resolution goes back to context." |
 | 2:45–3:20 | Second run / "second incident" block | Second incident starts with existing knowledge | "The key effect of the network: the second incident starts with the resolution of the first. You can replace the agent — the knowledge stays with the company. That's why this is infrastructure, not another chatbot." |
 | 3:20–3:55 | Audit dashboard + LLM degradation terminal | `degraded=True`, audit log | "If Ollama is unavailable, the loop doesn't break: a built-in fallback builds the plan, and the substitution is honestly visible in the audit log. Agent keys are hashed. Everything is local: data never leaves the perimeter. 248 automated tests; acceptance passes with the model switched off." |
 | 3:55–4:25 | Dashboard/terminal: numbers | 2h → 25 min, savings, recall@3 | "The numbers: two hours versus 25 minutes. Estimated savings — about $10K per incident. Search quality — recall@3 = 0.83. Everything is reproducible: repository, tests, Docker." |
-| 4:25–4:45 | Closing card | Logo, contact, CTA | "AgentMyco. Not another agent — a network for all agents in the company. I am looking for a pilot: one process, one incident, four weeks. Let's turn the agent fleet into a system." |
+| 4:25–4:45 | Closing card | Logo, contact, CTA | "AgentMyco. Not another agent — a network for all agents in the company. I am looking for a pilot: one process, one incident. Let's turn the agent fleet into a system." |
 
 **Total:** ~4 min 45 s. Pace ~140 wpm, pause after key numbers.
 
@@ -30,6 +30,8 @@
 
 ## Full voice-over
 
+> I'm Borys Kravchenko, I'm building AgentMyco — an AI agent coordination platform for companies. It gives agents a shared context, routes tasks by capabilities and records every step in an immutable audit. I'll show how it works on a real incident.
+>
 > 47 delivery complaints in one hour. The support agent sees the problem. Analytics doesn't. Logistics is unaware. Usually this means two hours of manual coordination. AgentMyco closes such an incident in 25 minutes.
 >
 > The problem is not that companies have too few agents. It's that agents are isolated: each has its own memory, its own data, its own vendor. Companies buy tools — and get a set of loners. People spend hours connecting them: chats, emails, meetings.
@@ -44,16 +46,21 @@
 >
 > The numbers. Response time: two hours versus 25 minutes. Estimated savings — about $10K per incident, $250–350K per year at two or three incidents a month. Search quality: recall@3 — 0.83 on multilingual embeddings. Everything is reproducible: repository, tests, Docker.
 >
-> AgentMyco. Not another agent — a network for all agents in the company. I am looking for a pilot: one process, one incident, four weeks. Let's turn the agent fleet into a system.
+> AgentMyco. Not another agent — a network for all agents in the company. I am looking for a pilot: one process, one incident. Let's turn the agent fleet into a system.
 
 ---
 
 ## Recording checklist
 
-**Recording mode: live Ollama.** The voice-over was written for it (score 0.88,
-Ops and Support executors, confidence 0.90). `LLM_BACKEND=mock` produces
-different numbers (score 0.82, Analytics and Support, confidence 0.30, source
-platform) and takes 1.6 seconds — the 1:25–2:45 block cannot be built from it.
+**Recording mode: live Ollama, English output.** Chosen take:
+`04-terminal-en-ollama-take1.mp4` (40.7 s) — `python scripts/scenario_incident.py
+--lang en` with live Ollama (the English prompt gives a different plan than the
+Russian one). Actual numbers read from the frame: severity critical, confidence
+0.90, plan source llm, executors Ops + Support, **score 0.88** (second incident —
+severity high). The voice-over matches 0.88. The dashboard and seed data are
+also English (`?lang=en`, `seed.py --lang en`) — the EN video contains no Russian
+words at all. `LLM_BACKEND=mock` takes 1.6 seconds — the 1:25–2:45 block cannot
+be built from it, so recording is live-Ollama only.
 
 - [ ] Terminal encoding UTF-8 (`chcp 65001` on Windows)
 - [ ] Terminal font 16–18 pt, dark theme, window at 1920×1080
