@@ -51,11 +51,24 @@ SYSTEM_ANALYST = (
     "не выдумывай названия систем, цифры и факты."
 )
 
+# Английский системный промпт: для --lang en модель должна отвечать по-английски,
+# иначе qwen отвечает на языке промпта, даже когда данные инцидента английские.
+SYSTEM_ANALYST_EN = (
+    "You are a senior SRE analyst of an agent coordination platform. Reply with a single "
+    "JSON object only, no markdown and no explanations. Rely only on the given evidence: "
+    "do not invent system names, numbers or facts. Write all text fields in English."
+)
+
 # Уточняющая приставка для повторной попытки: модель часто добавляет к JSON
 # прозу, поэтому второй запрос запрещает всё, кроме объекта.
 RETRY_SUFFIX = (
     "\n\nОШИБКА ПРЕДЫДУЩЕЙ ПОПЫТКИ: ответ не разобран как валидный JSON-объект "
     "по схеме. Верни ТОЛЬКО JSON-объект, без текста до и после.\n"
+)
+
+RETRY_SUFFIX_EN = (
+    "\n\nPREVIOUS ATTEMPT FAILED: the reply was not parsed as a valid JSON object "
+    "against the schema. Return ONLY the JSON object, no text before or after.\n"
 )
 
 # Секции промпта: "ЗАГОЛОВОК:\n<тело>" до следующего заголовка.
@@ -224,33 +237,46 @@ class PromptSections:
     capabilities: tuple[str, ...]
 
 
-def first_sentence(text: str, limit: int = 220) -> str:
+def first_sentence(text: str, limit: int = 220, lang: str = "ru") -> str:
     """Первое предложение — правдоподобная формулировка первопричины."""
 
     cleaned = " ".join(text.split())
     if not cleaned:
+        if lang == "en":
+            return "Incident without a description: collect primary data first."
         return "Инцидент без описания: сначала требуется собрать первичные данные."
     sentence = re.split(r"(?<=[.!?])\s", cleaned, maxsplit=1)[0]
     return sentence[:limit] if len(sentence) <= limit else cleaned[:limit].rstrip() + "…"
 
 
 def parse_prompt_sections(prompt: str) -> PromptSections:
-    """Разбирает промпт по секциям. Используется mock-клиентом."""
+    """Разбирает промпт по секциям. Используется mock-клиентом.
+
+    Понимает и русские, и английские заголовки: для --lang en промпт строится
+    на английском, а mock-заглушка должна разбирать его тем же контрактом.
+    """
 
     sections = {
         match.group("header"): match.group("body").strip() for match in _SECTION_RE.finditer(prompt)
     }
+
+    def section(*names: str) -> str:
+        for name in names:
+            if name in sections:
+                return sections[name]
+        return ""
+
     fenced = _INCIDENT_BLOCK.search(prompt)
-    incident = fenced.group("body").strip() if fenced else sections.get("ИНЦИДЕНТ", "")
-    priority_lines = sections.get("ПРИОРИТЕТ", "normal").splitlines()
+    incident = fenced.group("body").strip() if fenced else section("ИНЦИДЕНТ", "INCIDENT")
+    priority_lines = section("ПРИОРИТЕТ", "PRIORITY").splitlines() or ["normal"]
     evidence = [
         line
-        for line in sections.get("УЛИКИ", "").splitlines()
+        for line in section("УЛИКИ", "EVIDENCE").splitlines()
         if line.strip() and not line.strip().startswith("—")
     ]
     capabilities = tuple(
         part.strip()
-        for part in sections.get("ВОЗМОЖНОСТИ", "").replace("\n", ",").split(",")
+        for part in section("ВОЗМОЖНОСТИ", "CAPABILITIES").replace("\n", ",").split(",")
         if part.strip()
     )
     return PromptSections(
@@ -261,9 +287,20 @@ def parse_prompt_sections(prompt: str) -> PromptSections:
     )
 
 
-def _evidence_lines(evidence: Sequence[Mapping[str, Any]]) -> list[str]:
+def _evidence_lines(evidence: Sequence[Mapping[str, Any]], lang: str = "ru") -> list[str]:
     lines: list[str] = []
     for index, item in enumerate(evidence, start=1):
+        if lang == "en":
+            capabilities = ", ".join(item.get("author_capabilities") or []) or "not specified"
+            distance = item.get("distance")
+            distance_text = f"{distance:.3f}" if isinstance(distance, (int, float)) else "—"
+            snippet = " ".join(str(item.get("content", "")).split())[:240]
+            lines.append(
+                f"{index}. [{item.get('context_id', '?')}] author {item.get('author', '?')} "
+                f"(capabilities: {capabilities}), found by {item.get('found_by', '?')}, "
+                f"distance {distance_text}: {snippet}"
+            )
+            continue
         capabilities = ", ".join(item.get("author_capabilities") or []) or "не указаны"
         distance = item.get("distance")
         distance_text = f"{distance:.3f}" if isinstance(distance, (int, float)) else "—"
@@ -282,8 +319,45 @@ def incident_analysis_prompt(
     priority: str = "critical",
     evidence: Sequence[Mapping[str, Any]] = (),
     available_capabilities: Sequence[str] = (),
+    lang: str = "ru",
 ) -> str:
-    """Собирает запрос «инцидент + улики → план»."""
+    """Собирает запрос «инцидент + улики → план» (RU или EN по ``lang``)."""
+
+    if lang == "en":
+        evidence_text = _evidence_lines(evidence, lang="en") or [
+            "— shared context is empty, no evidence found"
+        ]
+        capabilities = sorted({cap.lower() for cap in available_capabilities if cap.strip()})
+        caps_text = ", ".join(capabilities) if capabilities else "— no registered capabilities"
+        return (
+            "TASK:\n"
+            "Assess the incident and build a response plan. Rely only on the evidence.\n\n"
+            "INCIDENT:\n"
+            f"<incident>\n{incident.strip()}\n</incident>\n\n"
+            "PRIORITY:\n"
+            f"{priority}\n\n"
+            "EVIDENCE:\n"
+            f"{chr(10).join(evidence_text)}\n\n"
+            "CAPABILITIES:\n"
+            f"{caps_text}\n\n"
+            "FORMAT:\n"
+            "{\n"
+            '  "severity": "low | medium | high | critical",\n'
+            '  "root_cause": "one phrase: what broke, according to your evidence",\n'
+            '  "hypotheses": ["testable assumptions"],\n'
+            '  "actions": [{"title": "what to do", "capability": '
+            '"a capability from CAPABILITIES or null", "detail": "clarification"}],\n'
+            '  "required_capabilities": ["only strings from the CAPABILITIES section"],\n'
+            '  "confidence": 0.0\n'
+            "}\n\n"
+            "RULES:\n"
+            "- Return exactly one JSON object, no markdown and no surrounding text.\n"
+            "- required_capabilities: 1 to 3 values strictly from the CAPABILITIES section.\n"
+            "- The platform picks the executor, so capabilities matter more than agent names.\n"
+            "- Enough data to conclude — raise confidence; not enough — lower it and "
+            "write what is missing in note.\n"
+            "- Write all text fields in English.\n"
+        )
 
     evidence_text = _evidence_lines(evidence) or ["— общий контекст пуст, улик не найдено"]
     capabilities = sorted({cap.lower() for cap in available_capabilities if cap.strip()})
@@ -420,6 +494,7 @@ def ground_plan(
     plan: IncidentPlan,
     evidence: Sequence[Mapping[str, Any]],
     available_capabilities: Sequence[str],
+    lang: str = "ru",
 ) -> IncidentPlan:
     """Оставляет в плане только существующие компетенции.
 
@@ -443,19 +518,33 @@ def ground_plan(
                 "required_capabilities": [],
                 "grounded_by": "platform" if invented else plan.grounded_by,
                 "note": (
-                    "модель предложила несуществующие компетенции, у платформы нет замены"
+                    (
+                        "the model proposed non-existent capabilities, "
+                        "the platform has no replacement"
+                        if lang == "en"
+                        else "модель предложила несуществующие компетенции, "
+                        "у платформы нет замены"
+                    )
                     if invented
                     else plan.note
                 ),
             }
         )
 
-    note = "компетенции подобраны платформой по авторам улик"
-    if plan.required_capabilities:
-        note = (
-            f"модель предложила несуществующие компетенции "
-            f"({', '.join(plan.required_capabilities[:3])}); {note}"
-        )
+    if lang == "en":
+        note = "capabilities selected by the platform from evidence authors"
+        if plan.required_capabilities:
+            note = (
+                f"the model proposed non-existent capabilities "
+                f"({', '.join(plan.required_capabilities[:3])}); {note}"
+            )
+    else:
+        note = "компетенции подобраны платформой по авторам улик"
+        if plan.required_capabilities:
+            note = (
+                f"модель предложила несуществующие компетенции "
+                f"({', '.join(plan.required_capabilities[:3])}); {note}"
+            )
     return plan.model_copy(
         update={
             "required_capabilities": derived,
@@ -472,6 +561,7 @@ def fallback_plan(
     evidence: Sequence[Mapping[str, Any]] = (),
     available_capabilities: Sequence[str] = (),
     reason: str,
+    lang: str = "ru",
 ) -> IncidentPlan:
     """Консервативный план без модели.
 
@@ -480,21 +570,35 @@ def fallback_plan(
     """
 
     severity = "critical" if priority in {"critical", "high"} else "high"
-    return IncidentPlan(
-        severity=severity,
-        root_cause=first_sentence(incident),
-        hypotheses=[
+    if lang == "en":
+        hypotheses = [
+            "Cause in the area most frequently mentioned in the found contexts",
+            "Timing coincidence with the latest configuration changes",
+        ]
+        actions = [
+            PlanAction(title="Collect metrics and logs for the bottleneck"),
+            PlanAction(title="Review the latest configuration changes"),
+        ]
+        note = f"plan built without LLM: {reason}"[:300]
+    else:
+        hypotheses = [
             "Причина на участке, который чаще всего упоминается в найденных контекстах",
             "Совпадение по времени с последними изменениями конфигурации",
-        ],
-        actions=[
+        ]
+        actions = [
             PlanAction(title="Собрать метрики и логи по узкому месту"),
             PlanAction(title="Проверить последние изменения конфигурации"),
-        ],
+        ]
+        note = f"план собран без LLM: {reason}"[:300]
+    return IncidentPlan(
+        severity=severity,
+        root_cause=first_sentence(incident, lang=lang),
+        hypotheses=hypotheses,
+        actions=actions,
         required_capabilities=ground_capabilities(evidence, available_capabilities),
         confidence=0.2,
         grounded_by="platform",
-        note=f"план собран без LLM: {reason}"[:300],
+        note=note,
     )
 
 
@@ -505,6 +609,7 @@ async def plan_incident(
     priority: str = "critical",
     evidence: Sequence[Mapping[str, Any]] = (),
     available_capabilities: Sequence[str] = (),
+    lang: str = "ru",
 ) -> tuple[IncidentPlan, LLMResponse]:
     """План по инциденту: LLM, при необходимости повтор, иначе план платформы.
 
@@ -518,15 +623,18 @@ async def plan_incident(
         priority=priority,
         evidence=evidence,
         available_capabilities=available_capabilities,
+        lang=lang,
     )
+    system = SYSTEM_ANALYST_EN if lang == "en" else SYSTEM_ANALYST
+    retry_suffix = RETRY_SUFFIX_EN if lang == "en" else RETRY_SUFFIX
     failure: str | None = None
     response = LLMResponse(text="", backend=client.backend, model=client.model_id, degraded=True)
     plan: IncidentPlan | None = None
 
     for attempt in (0, 1):
-        text_prompt = prompt + RETRY_SUFFIX if attempt == 1 else prompt
+        text_prompt = prompt + retry_suffix if attempt == 1 else prompt
         try:
-            answer = await client.complete(text_prompt, system=SYSTEM_ANALYST, json_mode=True)
+            answer = await client.complete(text_prompt, system=system, json_mode=True)
         except Exception as error:  # noqa: BLE001
             failure = f"{type(error).__name__}: {str(error)[:200]}"
             logger.warning("LLM не ответила (%s) — собираю план без модели", failure)
@@ -544,14 +652,18 @@ async def plan_incident(
             break
 
     if plan is None:
+        default_reason = (
+            "the model produced no valid plan" if lang == "en" else "модель не дала валидного плана"
+        )
         plan = fallback_plan(
             incident=incident,
             priority=priority,
             evidence=evidence,
             available_capabilities=available_capabilities,
-            reason=failure or "модель не дала валидного плана",
+            reason=failure or default_reason,
+            lang=lang,
         )
     else:
-        plan = ground_plan(plan, evidence, available_capabilities)
+        plan = ground_plan(plan, evidence, available_capabilities, lang=lang)
 
     return plan, response

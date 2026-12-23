@@ -8,13 +8,14 @@ import pandas as pd
 import streamlit as st
 
 from dashboard.api_client import get
+from dashboard.i18n import lang, tr
 
 
 def render() -> None:
     st.title("📜 Audit Trail")
 
     # --- Filters ---
-    st.subheader("Фильтры")
+    st.subheader(tr("Фильтры"))
     col1, col2, col3 = st.columns(3)
     with col1:
         agent_filter = st.text_input("Agent ID", placeholder="agt_...", key="audit_agent")
@@ -38,7 +39,7 @@ def render() -> None:
         if logs:
             csv_data = _to_csv(logs)
             st.download_button(
-                "📥 Скачать CSV",
+                tr("📥 Скачать CSV"),
                 data=csv_data,
                 file_name="audit_logs.csv",
                 mime="text/csv",
@@ -49,7 +50,7 @@ def render() -> None:
 
             json_data = json.dumps(logs, ensure_ascii=False, indent=2)
             st.download_button(
-                "📥 Скачать JSON",
+                tr("📥 Скачать JSON"),
                 data=json_data,
                 file_name="audit_logs.json",
                 mime="application/json",
@@ -59,7 +60,10 @@ def render() -> None:
 
     # --- Table ---
     if logs:
-        st.subheader(f"Журнал ({len(logs)} записей)")
+        if lang() == "en":
+            st.subheader(f"Log ({len(logs)} entries)")
+        else:
+            st.subheader(f"Журнал ({len(logs)} записей)")
         rows = []
         for entry in logs:
             rows.append(
@@ -81,7 +85,7 @@ def render() -> None:
 
         # --- Detail expand ---
         st.divider()
-        st.subheader("Детали записи")
+        st.subheader(tr("Детали записи"))
 
         def _format_log_label(index: int) -> str:
             entry = logs[index]
@@ -91,7 +95,7 @@ def render() -> None:
             return f"{time_str}  {action}  {outcome}"
 
         selected_idx = st.selectbox(
-            "Выберите запись",
+            tr("Выберите запись"),
             range(len(logs)),
             format_func=_format_log_label,
             key="audit_detail_select",
@@ -119,7 +123,7 @@ def render() -> None:
             if entry.get("detail"):
                 st.json(entry["detail"])
     else:
-        st.info("Нет записей аудита.")
+        st.info(tr("Нет записей аудита."))
 
 
 def _to_csv(logs: list[dict[str, Any]]) -> str:

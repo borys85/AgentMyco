@@ -58,6 +58,9 @@ class IncidentState(TypedDict, total=False):
     resolution: dict[str, Any] | None
     escalation: str
     trace: list[str]
+    # Язык диагностических строк и плана (ru/en). Должен быть объявлен в схеме,
+    # иначе LangGraph отбрасывает ключ при слиянии состояния.
+    lang: str
 
 
 @dataclass(slots=True)
@@ -116,7 +119,14 @@ class _Nodes:
         )
         return {
             "incident_id": record.id,
-            "trace": _traced(state, f"intake: инцидент опубликован в контекст {record.id}"),
+            "trace": _traced(
+                state,
+                _msg(
+                    state,
+                    f"intake: инцидент опубликован в контекст {record.id}",
+                    f"intake: incident published to context {record.id}",
+                ),
+            ),
         }
 
     async def investigate(self, state: IncidentState) -> dict[str, Any]:
@@ -152,9 +162,14 @@ class _Nodes:
 
             # Находка возвращается в shared context: знание остаётся в сети,
             # а не в памяти одного расследователя.
-            note = f"НАХОДКА {investigator.name}: {len(found)} релевантных записей"
-            if found:
-                note += f". Ближайшая: {found[0]['content'][:120]}"
+            if state.get("lang") == "en":
+                note = f"FINDING by {investigator.name}: {len(found)} relevant records"
+                if found:
+                    note += f". Closest: {found[0]['content'][:120]}"
+            else:
+                note = f"НАХОДКА {investigator.name}: {len(found)} релевантных записей"
+                if found:
+                    note += f". Ближайшая: {found[0]['content'][:120]}"
             await self._contexts.publish(
                 investigator,
                 ContextPublishRequest(
@@ -165,8 +180,13 @@ class _Nodes:
                 ),
             )
             trace.append(
-                f"investigate: {investigator.name} — {len(found)} находок "
-                f"из {examined} просмотренных"
+                _msg(
+                    state,
+                    f"investigate: {investigator.name} — {len(found)} находок "
+                    f"из {examined} просмотренных",
+                    f"investigate: {investigator.name} — {len(found)} findings "
+                    f"out of {examined} examined",
+                )
             )
 
         return {"evidence": evidence, "trace": trace}
@@ -193,13 +213,21 @@ class _Nodes:
             priority=state.get("priority", "critical"),
             evidence=state.get("evidence", []),
             available_capabilities=available,
+            lang=state.get("lang", "ru"),
         )
-        capabilities_text = ", ".join(plan.required_capabilities) or "не определены"
+        not_defined = "не определены" if state.get("lang") != "en" else "not defined"
+        capabilities_text = ", ".join(plan.required_capabilities) or not_defined
         trace = list(state.get("trace", []))
         trace.append(
-            f"plan: severity={plan.severity}, нужны компетенции [{capabilities_text}], "
-            f"источник плана={plan.grounded_by}, LLM={response.source}, "
-            f"уверенность={plan.confidence:.2f}"
+            _msg(
+                state,
+                f"plan: severity={plan.severity}, нужны компетенции [{capabilities_text}], "
+                f"источник плана={plan.grounded_by}, LLM={response.source}, "
+                f"уверенность={plan.confidence:.2f}",
+                f"plan: severity={plan.severity}, required capabilities [{capabilities_text}], "
+                f"plan source={plan.grounded_by}, LLM={response.source}, "
+                f"confidence={plan.confidence:.2f}",
+            )
         )
         return {
             "plan": plan.model_dump(mode="json"),
@@ -220,27 +248,46 @@ class _Nodes:
 
         if not plan.required_capabilities:
             return {
-                "escalation": (
+                "escalation": _msg(
+                    state,
                     "план не содержит компетенций, которые есть у зарегистрированных "
-                    "агентов — маршрутизировать задачу нечем"
+                    "агентов — маршрутизировать задачу нечем",
+                    "the plan has no capabilities held by registered agents — "
+                    "there is nothing to route the task to",
                 ),
-                "trace": _traced(state, "route: план не маршрутизируем"),
+                "trace": _traced(
+                    state, _msg(state, "route: план не маршрутизируем", "route: plan not routable")
+                ),
             }
 
         if not reporter.can("tasks:submit"):
             # Права проверяются на границе API; в оркестрации мы их не обходим.
             return {
-                "escalation": (
+                "escalation": _msg(
+                    state,
                     f"у агента {reporter.name} нет права tasks:submit — "
-                    "координатор не может поставить задачу"
+                    "координатор не может поставить задачу",
+                    f"agent {reporter.name} lacks the tasks:submit right — "
+                    "the coordinator cannot assign the task",
                 ),
-                "trace": _traced(state, "route: отказ RBAC (нет tasks:submit)"),
+                "trace": _traced(
+                    state,
+                    _msg(
+                        state,
+                        "route: отказ RBAC (нет tasks:submit)",
+                        "route: RBAC denied (no tasks:submit)",
+                    ),
+                ),
             }
 
         task = await self._tasks.submit(
             reporter,
             TaskSubmitRequest(
-                description=f"Реагирование на инцидент: {plan.root_cause}",
+                description=_msg(
+                    state,
+                    f"Реагирование на инцидент: {plan.root_cause}",
+                    f"Incident response: {plan.root_cause}",
+                ),
                 required_capabilities=plan.required_capabilities,
                 priority=plan.task_priority,
                 context_refs=_context_refs(state),
@@ -253,7 +300,14 @@ class _Nodes:
             return {
                 "task_id": task.id,
                 "escalation": error.message,
-                "trace": _traced(state, f"route: ни один агент не покрыл требования ({error})"),
+                "trace": _traced(
+                    state,
+                    _msg(
+                        state,
+                        f"route: ни один агент не покрыл требования ({error})",
+                        f"route: no agent covered the requirements ({error})",
+                    ),
+                ),
             }
 
         assignment = ", ".join(
@@ -264,8 +318,13 @@ class _Nodes:
             "assignees": list(routed.assignees or []),
             "trace": _traced(
                 state,
-                f"route: задача {routed.id} назначена {assignment}, "
-                f"score={routed.match_score:.2f}",
+                _msg(
+                    state,
+                    f"route: задача {routed.id} назначена {assignment}, "
+                    f"score={routed.match_score:.2f}",
+                    f"route: task {routed.id} assigned to {assignment}, "
+                    f"score={routed.match_score:.2f}",
+                ),
             ),
         }
 
@@ -276,11 +335,21 @@ class _Nodes:
         executor = self._executor_for(assignees)
         if executor is None:
             return {
-                "escalation": (
+                "escalation": _msg(
+                    state,
                     f"задача {state.get('task_id')} назначена агенту вне рабочей группы "
-                    f"({', '.join(assignees) or '—'}) — отчёт прислать некому"
+                    f"({', '.join(assignees) or '—'}) — отчёт прислать некому",
+                    f"task {state.get('task_id')} was assigned to an agent outside the working "
+                    f"group ({', '.join(assignees) or '—'}) — nobody to send the report to",
                 ),
-                "trace": _traced(state, "resolve: исполнитель недоступен оркестратору"),
+                "trace": _traced(
+                    state,
+                    _msg(
+                        state,
+                        "resolve: исполнитель недоступен оркестратору",
+                        "resolve: executor unavailable to the orchestrator",
+                    ),
+                ),
             }
 
         plan = IncidentPlan.model_validate(state["plan"])
@@ -299,12 +368,16 @@ class _Nodes:
         )
 
         # Решение публикуется, чтобы следующий инцидент стартовал уже с этим знанием.
+        actions_text = "; ".join(action.title for action in plan.actions[:3])
         await self._contexts.publish(
             executor,
             ContextPublishRequest(
-                content=(
+                content=_msg(
+                    state,
                     f"РЕШЕНИЕ инцидента {state.get('incident_id')}: {plan.root_cause} — "
-                    "выполнено: " + "; ".join(action.title for action in plan.actions[:3])
+                    "выполнено: " + actions_text,
+                    f"RESOLUTION of incident {state.get('incident_id')}: {plan.root_cause} — "
+                    "done: " + actions_text,
                 ),
                 category="resolution",
                 priority=state.get("priority", "normal"),
@@ -314,18 +387,23 @@ class _Nodes:
         return {
             "resolution": finished.result,
             "trace": _traced(
-                state, f"resolve: {executor.name} закрыл задачу {finished.id} (completed)"
+                state,
+                _msg(
+                    state,
+                    f"resolve: {executor.name} закрыл задачу {finished.id} (completed)",
+                    f"resolve: {executor.name} completed task {finished.id} (completed)",
+                ),
             ),
         }
 
     async def escalate(self, state: IncidentState) -> dict[str, Any]:
         """Эскалация — не авария, а зафиксированный исход: причина видна в контексте."""
 
-        reason = state.get("escalation", "неизвестная причина")
+        reason = state.get("escalation") or _msg(state, "неизвестная причина", "unknown reason")
         await self._contexts.publish(
             self._deps.reporter,
             ContextPublishRequest(
-                content=f"ЭСКАЛАЦИЯ: {reason}",
+                content=_msg(state, f"ЭСКАЛАЦИЯ: {reason}", f"ESCALATION: {reason}"),
                 category="escalation",
                 priority=state.get("priority", "critical"),
                 access_control=["*"],
@@ -352,6 +430,11 @@ def _context_refs(state: IncidentState) -> list[str]:
 
 def _traced(state: IncidentState, message: str) -> list[str]:
     return [*state.get("trace", []), message]
+
+
+def _msg(state: IncidentState, ru: str, en: str) -> str:
+    """Диагностическая строка на языке прогона (``lang`` в состоянии, по умолчанию ru)."""
+    return en if state.get("lang") == "en" else ru
 
 
 def _build_graph(nodes: _Nodes) -> Any:
@@ -399,6 +482,7 @@ async def run_incident_workflow(
     priority: str = "critical",
     category: str = "incident",
     llm: LLMClient | None = None,
+    lang: str = "ru",
 ) -> WorkflowResult:
     """Прогоняет контур «инцидент → расследование → решение».
 
@@ -431,6 +515,7 @@ async def run_incident_workflow(
         "plan_meta": {},
         "assignees": [],
         "trace": [],
+        "lang": lang,
     }
 
     if LANGGRAPH_AVAILABLE:

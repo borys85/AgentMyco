@@ -16,6 +16,7 @@ import plotly.express as px
 import streamlit as st
 
 from dashboard.api_client import get
+from dashboard.i18n import lang, tr
 
 #: Incident ID — matches the seed storyline (``agentmyco.seed.INCIDENT_ID``).
 INCIDENT_ID = "INC-2026-1118"
@@ -98,7 +99,7 @@ def timeline_frame(logs: list[dict], agents: dict[str, str]) -> tuple[pd.DataFra
         stamp = parse_time(entry.get("created_at"))
         if stamp is None or action not in ACTION_LABELS:
             continue
-        agent_name = agents.get(entry.get("agent_id") or "", "Система")
+        agent_name = agents.get(entry.get("agent_id") or "", tr("Система"))
         rows.append(
             {
                 "Start": stamp,
@@ -122,10 +123,13 @@ def _describe(entry: dict, agent_name: str) -> str:
     detail = entry.get("detail") or {}
     if action == "event.publish" and detail.get("topic"):
         topic = detail["topic"]
-        return f"{agent_name}: {MILESTONE_TOPICS.get(topic, topic)}"
+        return f"{agent_name}: {tr(MILESTONE_TOPICS.get(topic, topic))}"
     if action == "task.route" and detail.get("match_score") is not None:
-        return f"{agent_name}: маршрутизация (match {detail['match_score']:.2f})"
+        label = "routing" if lang() == "en" else "маршрутизация"
+        return f"{agent_name}: {label} (match {detail['match_score']:.2f})"
     if action == "context.publish" and detail.get("category"):
+        if lang() == "en":
+            return f"{agent_name}: context '{detail['category']}'"
         return f"{agent_name}: контекст «{detail['category']}»"
     return f"{agent_name}: {ACTION_LABELS.get(action, action)}"
 
@@ -141,17 +145,20 @@ def milestones_table(events: list[dict]) -> pd.DataFrame:
         stamp = parse_time(event.get("created_at"))
         rows.append(
             {
-                "Веха": caption,
-                "Время": stamp.strftime("%H:%M") if stamp else "—",
-                "Топик": topic,
+                tr("Веха"): tr(caption),
+                tr("Время"): stamp.strftime("%H:%M") if stamp else "—",
+                tr("Топик"): topic,
             }
         )
     return pd.DataFrame(rows)
 
 
 def render() -> None:
-    st.title("🚨 Инцидент TechStore")
-    st.caption(f"Хроника `{INCIDENT_ID}`: всплеск жалоб на доставку, расследованной агентами.")
+    st.title(tr("🚨 Инцидент TechStore"))
+    if lang() == "en":
+        st.caption(f"Timeline `{INCIDENT_ID}`: delivery complaint surge investigated by agents.")
+    else:
+        st.caption(f"Хроника `{INCIDENT_ID}`: всплеск жалоб на доставку, расследованной агентами.")
 
     events_raw = get("/events", params={"limit": 500})
     if events_raw is None:
@@ -159,7 +166,7 @@ def render() -> None:
     events = incident_events(events_raw)
     window = incident_window(events)
     if not events or window is None:
-        st.warning("Событий инцидента нет — выполните наполнение: `python scripts/seed.py`.")
+        st.warning(tr("Событий инцидента нет — выполните наполнение: `python scripts/seed.py`."))
         return
 
     logs_raw = get("/audit/logs", params={"limit": 1000})
@@ -173,16 +180,18 @@ def render() -> None:
     payload = (opened or {}).get("payload") or {}
     duration = (window[1] - window[0]).total_seconds() / 60
     col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Пострадало заказов", payload.get("orders", "—"))
-    col2.metric("Длительность", f"{duration:.0f} мин")
-    col3.metric("Событий в шине", len(events))
-    col4.metric("Действий агентов", len(window_logs))
-    st.caption(f"Окно инцидента: {window[0]:%H:%M} → {window[1]:%H:%M} " f"{window[0]:%d.%m.%Y}")
+    col1.metric(tr("Пострадало заказов"), payload.get("orders", "—"))
+    duration_label = f"{duration:.0f} min" if lang() == "en" else f"{duration:.0f} мин"
+    col2.metric(tr("Длительность"), duration_label)
+    col3.metric(tr("Событий в шине"), len(events))
+    col4.metric(tr("Действий агентов"), len(window_logs))
+    window_label = "Incident window" if lang() == "en" else "Окно инцидента"
+    st.caption(f"{window_label}: {window[0]:%H:%M} → {window[1]:%H:%M} " f"{window[0]:%d.%m.%Y}")
 
     # --- Timeline ---
-    st.subheader("Хроника")
+    st.subheader(tr("Хроника"))
     if frame.empty:
-        st.info("Нет действий агентов в окне инцидента — перезапустите seed.")
+        st.info(tr("Нет действий агентов в окне инцидента — перезапустите seed."))
     else:
         fig = px.timeline(
             frame,
@@ -212,10 +221,10 @@ def render() -> None:
     # --- Milestones and context ---
     left, right = st.columns(2)
     with left:
-        st.subheader("Контрольные точки SLA")
+        st.subheader(tr("Контрольные точки SLA"))
         st.dataframe(milestones_table(events), use_container_width=True, hide_index=True)
     with right:
-        st.subheader("Контекст расследования")
+        st.subheader(tr("Контекст расследования"))
         context_logs = [e for e in window_logs if e.get("action") == "context.publish"]
         for entry in context_logs:
             record = get(f"/context/{entry.get('resource_id')}")

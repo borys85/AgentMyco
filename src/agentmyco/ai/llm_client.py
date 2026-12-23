@@ -77,7 +77,7 @@ class LLMClient(ABC):
         return f"{self.backend}:{self.model_id}"
 
 
-def heuristic_completion(prompt: str) -> str:
+def heuristic_completion(prompt: str, lang: str = "ru") -> str:
     """Ответ заглушки: JSON плана, собранный из текста запроса без модели.
 
     Формат промпта владеет ``prompts`` — он же описывает схему ответа, поэтому
@@ -87,27 +87,44 @@ def heuristic_completion(prompt: str) -> str:
     платформа, а не заглушка. ``prompts.plan_incident`` достраивает их по
     авторам найденных контекстов, поэтому офлайн-демо получает маршрутизируемую
     задачу, но не выдуманные моделью компетенции.
+
+    ``lang`` (``ru``/``en``) задаёт язык гипотез и шагов: заглушка отвечает на
+    языке прогона, чтобы английский дубль не содержал русских слов.
     """
 
     from agentmyco.ai.prompts import first_sentence, parse_prompt_sections
 
     sections = parse_prompt_sections(prompt)
     severity = "critical" if sections.priority in {"critical", "high"} else "medium"
-    hypotheses = [
-        "Деградация узкого места, которое чаще всего упоминается в обращениях",
-        "Изменение конфигурации или релиз, совпавшие по времени с ростом обращений",
-        "Внешний фактор (поставщик, инфраструктура), затрагивающий весь регион",
-    ][: max(1, min(3, sections.evidence_count or 1))]
-
-    payload = {
-        "severity": severity,
-        "root_cause": first_sentence(sections.incident),
-        "hypotheses": hypotheses,
-        "actions": [
+    count = max(1, min(3, sections.evidence_count or 1))
+    if lang == "en":
+        hypotheses = [
+            "Degradation of the bottleneck most frequently mentioned in the reports",
+            "Configuration change or release coinciding in time with the report surge",
+            "External factor (supplier, infrastructure) affecting the whole region",
+        ][:count]
+        actions = [
+            {"title": "Collect metrics and logs for the bottleneck", "capability": None},
+            {"title": "Temporarily redistribute the load", "capability": None},
+            {"title": "Test the hypothesis on a control group", "capability": None},
+        ]
+    else:
+        hypotheses = [
+            "Деградация узкого места, которое чаще всего упоминается в обращениях",
+            "Изменение конфигурации или релиз, совпавшие по времени с ростом обращений",
+            "Внешний фактор (поставщик, инфраструктура), затрагивающий весь регион",
+        ][:count]
+        actions = [
             {"title": "Собрать метрики и логи по узкому месту", "capability": None},
             {"title": "Временно перераспределить нагрузку", "capability": None},
             {"title": "Проверить гипотезу на контрольной группе", "capability": None},
-        ],
+        ]
+
+    payload = {
+        "severity": severity,
+        "root_cause": first_sentence(sections.incident, lang=lang),
+        "hypotheses": hypotheses,
+        "actions": actions,
         "required_capabilities": [],
         "confidence": 0.3,
     }
@@ -129,10 +146,12 @@ class MockLLMClient(LLMClient):
         *,
         responder: Callable[[str], str] | None = None,
         latency_ms: int = 0,
+        lang: str = "ru",
     ) -> None:
         super().__init__(model_id)
         self._responder = responder
         self._latency_ms = latency_ms
+        self._lang = lang
 
     async def complete(
         self,
@@ -145,7 +164,11 @@ class MockLLMClient(LLMClient):
         started = time.perf_counter()
         if self._latency_ms:
             await asyncio.sleep(self._latency_ms / 1000)
-        text = self._responder(prompt) if self._responder else heuristic_completion(prompt)
+        text = (
+            self._responder(prompt)
+            if self._responder
+            else heuristic_completion(prompt, lang=self._lang)
+        )
         return LLMResponse(
             text=text,
             backend=self.backend,
@@ -180,12 +203,14 @@ class OllamaLLMClient(LLMClient):
         timeout: float = DEFAULT_TIMEOUT,
         max_tokens: int = DEFAULT_MAX_TOKENS,
         fallback: LLMClient | None = None,
+        lang: str = "ru",
     ) -> None:
         super().__init__(model_id)
         self._base_url = base_url.rstrip("/")
         self._timeout = timeout
         self._max_tokens = max_tokens
-        self._fallback = fallback or MockLLMClient(model_id=f"mock-fallback({model_id})")
+        self._lang = lang
+        self._fallback = fallback or MockLLMClient(model_id=f"mock-fallback({model_id})", lang=lang)
         self._client: Any = None
 
     def _get_client(self) -> Any:
@@ -235,7 +260,12 @@ class OllamaLLMClient(LLMClient):
         self, prompt: str, error: Exception, started: float, *, system: str | None
     ) -> LLMResponse:
         reason = f"{type(error).__name__}: {str(error)[:200]}"
-        logger.warning("Ollama не ответила (%s) — отвечаю детерминированной заглушкой", reason)
+        if self._lang == "en":
+            logger.warning(
+                "Ollama did not respond (%s) — answering with deterministic stub", reason
+            )
+        else:
+            logger.warning("Ollama не ответила (%s) — отвечаю детерминированной заглушкой", reason)
         response = await self._fallback.complete(prompt, system=system)
         # backend — кого спрашивали (иначе ``source`` не отличить подмену от
         # честного mock-запроса); model остаётся ``mock-fallback(...)`` — кто ответил.
@@ -268,16 +298,23 @@ class OllamaLLMClient(LLMClient):
             payload["format"] = "json"
 
         client = self._get_client()
+        en = self._lang == "en"
         try:
             response = await client.post("/api/generate", json=payload)
         except httpx.TimeoutException as error:
             raise _llm_error(
-                f"Ollama {self._base_url} не ответила за {self._timeout} с — "
+                f"Ollama {self._base_url} did not respond within {self._timeout}s — "
+                "increase LLM_TIMEOUT or use LLM_BACKEND=mock"
+                if en
+                else f"Ollama {self._base_url} не ответила за {self._timeout} с — "
                 "увеличьте LLM_TIMEOUT или используйте LLM_BACKEND=mock"
             ) from error
         except httpx.HTTPError as error:
             raise _llm_error(
-                f"Ollama недоступна по адресу {self._base_url}: проверьте ollama serve "
+                f"Ollama is unavailable at {self._base_url}: check ollama serve "
+                "or set LLM_BACKEND=mock"
+                if en
+                else f"Ollama недоступна по адресу {self._base_url}: проверьте ollama serve "
                 "или поставьте LLM_BACKEND=mock"
             ) from error
 
@@ -285,21 +322,31 @@ class OllamaLLMClient(LLMClient):
             raise _FormatRejected(response.text[:200])
         if response.status_code == 404:
             raise _llm_error(
-                f"Ollama не знает модель {self.model_id!r}: ollama pull {self.model_id}"
+                f"Ollama does not know model {self.model_id!r}: ollama pull {self.model_id}"
+                if en
+                else f"Ollama не знает модель {self.model_id!r}: ollama pull {self.model_id}"
             )
         if response.status_code >= 400:
             raise _llm_error(
-                f"Ollama отклонила запрос ({response.status_code}): {response.text[:200]}"
+                f"Ollama rejected the request ({response.status_code}): " f"{response.text[:200]}"
+                if en
+                else f"Ollama отклонила запрос ({response.status_code}): " f"{response.text[:200]}"
             )
 
         try:
             body = response.json()
         except (ValueError, json.JSONDecodeError) as error:
-            raise _llm_error("Ollama вернула не JSON") from error
+            raise _llm_error(
+                "Ollama returned non-JSON" if en else "Ollama вернула не JSON"
+            ) from error
 
         text = body.get("response")
         if not isinstance(text, str) or not text.strip():
-            raise _llm_error(f"В ответе Ollama нет поля 'response': {str(body)[:200]}")
+            raise _llm_error(
+                f"Ollama response has no 'response' field: {str(body)[:200]}"
+                if en
+                else f"В ответе Ollama нет поля 'response': {str(body)[:200]}"
+            )
         return text
 
 
@@ -320,12 +367,13 @@ def build_llm_client(
     timeout: float = DEFAULT_TIMEOUT,
     max_tokens: int = DEFAULT_MAX_TOKENS,
     fallback: LLMClient | None = None,
+    lang: str = "ru",
 ) -> LLMClient:
     """Создаёт клиент по имени бэкенда; тяжёлые зависимости не импортируются."""
 
     normalized = backend.strip().lower()
     if normalized == "mock":
-        return MockLLMClient(model_id=model or "mock-deterministic")
+        return MockLLMClient(model_id=model or "mock-deterministic", lang=lang)
     if normalized == "ollama":
         return OllamaLLMClient(
             base_url=base_url,
@@ -333,6 +381,7 @@ def build_llm_client(
             timeout=timeout,
             max_tokens=max_tokens,
             fallback=fallback,
+            lang=lang,
         )
     from agentmyco.core.exceptions import LLMUnavailableError
 

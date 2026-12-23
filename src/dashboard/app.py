@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import streamlit as st
 
+from dashboard.i18n import lang, tr
+
 # --- Page config (must be first st call) ---
 st.set_page_config(
     page_title="AgentMyco Dashboard",
@@ -51,12 +53,12 @@ def _initial_page() -> int:
 
 def _sidebar() -> None:
     with st.sidebar:
-        st.title("⚙️ Настройки")
+        st.title(tr("⚙️ Настройки"))
 
         api_base = st.text_input(
             "API Base URL",
             value=st.session_state.get("api_base", "http://127.0.0.1:8000"),
-            help="Адрес запущенного сервера AgentMyco",
+            help=tr("Адрес запущенного сервера AgentMyco"),
         )
         if api_base:
             st.session_state["api_base"] = api_base.rstrip("/")
@@ -65,7 +67,7 @@ def _sidebar() -> None:
             "Admin API Key",
             value=st.session_state.get("admin_key", "am_admin_demo-key"),
             type="password",
-            help="Bootstrap-ключ администратора (X-API-Key)",
+            help=tr("Bootstrap-ключ администратора (X-API-Key)"),
         )
         st.session_state["admin_key"] = admin_key
 
@@ -78,16 +80,22 @@ def _sidebar() -> None:
         if health:
             backend = health.get("embedding_backend", "?")
             store = health.get("vector_store", "?")
-            st.success(f"Сервер: {health.get('status', '?')} v{health.get('version', '?')}")
-            st.caption(f"Вектор: {store} | Эмбеддер: {backend}")
+            if lang() == "en":
+                st.success(f"Server: {health.get('status', '?')} v{health.get('version', '?')}")
+                st.caption(f"Vector: {store} | Embedder: {backend}")
+            else:
+                st.success(f"Сервер: {health.get('status', '?')} v{health.get('version', '?')}")
+                st.caption(f"Вектор: {store} | Эмбеддер: {backend}")
         else:
-            st.error("Сервер недоступен. Запустите `agentmyco` или `uvicorn agentmyco.main:app`.")
+            st.error(
+                tr("Сервер недоступен. Запустите `agentmyco` или `uvicorn agentmyco.main:app`.")
+            )
 
         st.divider()
 
         # Navigation
         page = st.radio(
-            "Навигация",
+            tr("Навигация"),
             PAGES,
             index=_initial_page(),
             label_visibility="collapsed",

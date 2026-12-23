@@ -11,6 +11,14 @@ from typing import Any
 import httpx
 import streamlit as st
 
+from dashboard.i18n import lang
+
+
+def _unavailable() -> str:
+    if lang() == "en":
+        return f"Server unavailable: {_base_url()}. Run `agentmyco` or check the URL."
+    return f"Сервер недоступен: {_base_url()}. Запустите `agentmyco` или проверьте URL."
+
 
 def _base_url() -> str:
     return st.session_state.get("api_base", "http://127.0.0.1:8000").rstrip("/")
@@ -34,7 +42,7 @@ def get(path: str, params: dict[str, Any] | None = None) -> Any:
     except httpx.HTTPStatusError as e:
         st.error(f"API error {e.response.status_code}: {e.response.text[:200]}")
     except httpx.ConnectError:
-        st.error(f"Сервер недоступен: {_base_url()}. Запустите `agentmyco` или проверьте URL.")
+        st.error(_unavailable())
     return None
 
 
@@ -47,7 +55,7 @@ def post(path: str, json: dict[str, Any] | None = None) -> Any:
     except httpx.HTTPStatusError as e:
         st.error(f"API error {e.response.status_code}: {e.response.text[:200]}")
     except httpx.ConnectError:
-        st.error(f"Сервер недоступен: {_base_url()}")
+        st.error(_unavailable())
     return None
 
 

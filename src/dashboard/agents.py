@@ -8,6 +8,7 @@ import pandas as pd
 import streamlit as st
 
 from dashboard.api_client import get
+from dashboard.i18n import lang, tr
 
 
 def render() -> None:
@@ -16,8 +17,10 @@ def render() -> None:
     agents = get("/agents")
     if not agents:
         st.info(
-            "Нет агентов. Запустите `python scripts/scenario_demo.py`\n"
-            "или зарегистрируйте агента через API."
+            tr(
+                "Нет агентов. Запустите `python scripts/scenario_demo.py`\n"
+                "или зарегистрируйте агента через API."
+            )
         )
         return
 
@@ -25,40 +28,44 @@ def render() -> None:
     active = sum(1 for a in agents if a.get("is_active"))
     total = len(agents)
     col1, col2, col3 = st.columns(3)
-    col1.metric("Всего агентов", total)
-    col2.metric("Активных", active)
+    col1.metric(tr("Всего агентов"), total)
+    col2.metric(tr("Активных"), active)
     avg_load = sum(a.get("current_load", 0) for a in agents) / max(total, 1)
-    col3.metric("Средняя загрузка", f"{avg_load:.1%}")
+    col3.metric(tr("Средняя загрузка"), f"{avg_load:.1%}")
 
     st.divider()
 
     # --- Discovery ---
-    with st.expander("🔍 Discovery — найти агентов по capabilities", expanded=False):
+    with st.expander(tr("🔍 Discovery — найти агентов по capabilities"), expanded=False):
         caps_input = st.text_input(
-            "Capabilities (через запятую)",
+            tr("Capabilities (через запятую)"),
             placeholder="ticket_analysis, sentiment_detection",
         )
-        if caps_input and st.button("Найти"):
+        if caps_input and st.button(tr("Найти")):
             caps = [c.strip() for c in caps_input.split(",") if c.strip()]
             params = {"capabilities": caps}
             found = get("/agents/discover", params=params)
             if found:
-                st.success(f"Найдено: {len(found)} агентов")
+                if lang() == "en":
+                    st.success(f"Found: {len(found)} agents")
+                else:
+                    st.success(f"Найдено: {len(found)} агентов")
                 for item in found:
                     agent = item.get("agent", {})
                     score = item.get("match_score", 0)
                     matched = item.get("matched_capabilities", [])
+                    covered = "covered" if lang() == "en" else "покрыто"
                     st.markdown(
                         f"**{agent.get('name', '?')}** — score: {score:.2f}, "
-                        f"покрыто: {', '.join(matched)}"
+                        f"{covered}: {', '.join(matched)}"
                     )
             else:
-                st.warning("Ни один агент не найден.")
+                st.warning(tr("Ни один агент не найден."))
 
     st.divider()
 
     # --- Table ---
-    st.subheader("Список агентов")
+    st.subheader(tr("Список агентов"))
     rows = []
     for a in agents:
         rows.append(
@@ -79,7 +86,7 @@ def render() -> None:
     st.divider()
     agent_names = {a.get("name", ""): a.get("id", "") for a in agents}
     if agent_names:
-        selected_name = st.selectbox("Карточка агента", list(agent_names.keys()))
+        selected_name = st.selectbox(tr("Карточка агента"), list(agent_names.keys()))
         agent_id = agent_names[selected_name]
         agent_data = get(f"/agents/{agent_id}")
         if agent_data:

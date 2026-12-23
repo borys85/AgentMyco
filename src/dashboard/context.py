@@ -8,13 +8,14 @@ import pandas as pd
 import streamlit as st
 
 from dashboard.api_client import get, post
+from dashboard.i18n import lang, tr
 
 
 def render() -> None:
     st.title("📚 Shared Context")
 
     # --- Semantic search ---
-    st.subheader("🔍 Семантический поиск")
+    st.subheader(tr("🔍 Семантический поиск"))
 
     # Прямая ссылка ?q=... подставляет запрос и сразу показывает результаты —
     # так экран поиска открывается без ручного ввода (демо и съёмка).
@@ -28,9 +29,9 @@ def render() -> None:
         col1, col2, col3 = st.columns([4, 1, 1])
         with col1:
             query = st.text_input(
-                "Запрос",
+                tr("Запрос"),
                 value=preset_query,
-                placeholder="опишите проблему своими словами...",
+                placeholder=tr("опишите проблему своими словами..."),
                 key="ctx_query",
             )
         with col2:
@@ -38,21 +39,24 @@ def render() -> None:
         with col3:
             st.write("")
             st.write("")
-            submitted = st.form_submit_button("Найти", use_container_width=True)
+            submitted = st.form_submit_button(tr("Найти"), use_container_width=True)
 
     if (submitted or (preset_query and query == preset_query)) and query:
         result = post("/context/query", {"query": query, "n_results": int(n_results)})
         if result:
             hits = result.get("hits", [])
             examined = result.get("examined", 0)
-            st.success(f"Найдено: {len(hits)} из {examined} просмотренных")
+            if lang() == "en":
+                st.success(f"Found: {len(hits)} of {examined} examined")
+            else:
+                st.success(f"Найдено: {len(hits)} из {examined} просмотренных")
             for hit in hits:
                 _render_hit(hit)
         st.divider()
 
     # --- Publish form ---
-    with st.expander("📝 Опубликовать контекст", expanded=False):
-        content = st.text_area("Содержание", height=100, placeholder="Опишите контекст...")
+    with st.expander(tr("📝 Опубликовать контекст"), expanded=False):
+        content = st.text_area(tr("Содержание"), height=100, placeholder=tr("Опишите контекст..."))
         col1, col2, col3 = st.columns(3)
         with col1:
             priority = st.selectbox("Priority", ["normal", "low", "high", "critical"])
@@ -60,7 +64,7 @@ def render() -> None:
             category = st.text_input("Category", placeholder="support, infra...")
         with col3:
             access = st.text_input("Access control", placeholder="*, agent_id", value="*")
-        if st.button("Опубликовать") and content:
+        if st.button(tr("Опубликовать")) and content:
             body: dict[str, Any] = {
                 "content": content,
                 "priority": priority,
@@ -71,18 +75,21 @@ def render() -> None:
             body["access_control"] = access_list or ["*"]
             resp = post("/context/publish", body)
             if resp:
-                st.success(f"Опубликован контекст: {resp.get('id', '')}")
+                if lang() == "en":
+                    st.success(f"Context published: {resp.get('id', '')}")
+                else:
+                    st.success(f"Опубликован контекст: {resp.get('id', '')}")
                 st.rerun()
 
     st.divider()
 
     # --- Recent context (history by agent) ---
-    st.subheader("История контекста агента")
+    st.subheader(tr("История контекста агента"))
     agents = get("/agents")
     if agents:
         agent_names = {a.get("name", ""): a.get("id", "") for a in agents}
         if agent_names:
-            selected = st.selectbox("Агент", list(agent_names.keys()), key="ctx_agent_select")
+            selected = st.selectbox(tr("Агент"), list(agent_names.keys()), key="ctx_agent_select")
             agent_id = agent_names[selected]
             history = get(f"/context/history/{agent_id}")
             if history:
@@ -106,7 +113,7 @@ def render() -> None:
                 df = pd.DataFrame(rows)
                 st.dataframe(df, use_container_width=True, hide_index=True)
             else:
-                st.info("У этого агента пока нет контекста.")
+                st.info(tr("У этого агента пока нет контекста."))
 
 
 def _render_hit(hit: dict[str, Any]) -> None:

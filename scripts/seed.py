@@ -53,6 +53,12 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="считать векторы сразу (по умолчанию: да для chroma, нет для memory)",
     )
+    parser.add_argument(
+        "--lang",
+        choices=["ru", "en"],
+        default="ru",
+        help="язык демо-данных (en — английский набор текстов для видео EN)",
+    )
     return parser.parse_args()
 
 
@@ -88,6 +94,7 @@ async def run(args: argparse.Namespace) -> int:
                 reset=args.reset,
                 index_vectors=args.index,
                 rng_seed=args.rng_seed,
+                lang=args.lang,
             )
         except RuntimeError as error:
             # Пользовательская ошибка (например, половина набора уже в БД):

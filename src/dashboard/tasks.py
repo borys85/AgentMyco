@@ -8,6 +8,7 @@ import pandas as pd
 import streamlit as st
 
 from dashboard.api_client import get, post
+from dashboard.i18n import lang, tr
 
 
 def render() -> None:
@@ -15,7 +16,7 @@ def render() -> None:
 
     tasks = get("/tasks")
     if not tasks:
-        st.info("Нет задач. Создайте задачу через форму ниже или API.")
+        st.info(tr("Нет задач. Создайте задачу через форму ниже или API."))
 
     # --- Stats ---
     if tasks:
@@ -29,15 +30,15 @@ def render() -> None:
         st.divider()
 
     # --- Submit form ---
-    with st.expander("➕ Создать задачу", expanded=False):
-        description = st.text_area("Описание задачи", placeholder="Что нужно сделать...")
+    with st.expander(tr("➕ Создать задачу"), expanded=False):
+        description = st.text_area(tr("Описание задачи"), placeholder=tr("Что нужно сделать..."))
         caps = st.text_input(
-            "Required capabilities (через запятую)", placeholder="code_review, testing"
+            tr("Required capabilities (через запятую)"), placeholder="code_review, testing"
         )
         priority = st.selectbox(
             "Priority", ["normal", "low", "high", "critical"], key="task_priority"
         )
-        if st.button("Отправить") and description and caps:
+        if st.button(tr("Отправить")) and description and caps:
             body: dict[str, Any] = {
                 "description": description,
                 "required_capabilities": [c.strip() for c in caps.split(",") if c.strip()],
@@ -46,20 +47,24 @@ def render() -> None:
             resp = post("/tasks/submit", body)
             if resp:
                 tid = resp.get("id", "")
-                st.success(f"Задача создана: {tid}")
+                if lang() == "en":
+                    st.success(f"Task created: {tid}")
+                else:
+                    st.success(f"Задача создана: {tid}")
                 st.rerun()
 
     # --- Table ---
     if tasks:
-        st.subheader("Список задач")
+        st.subheader(tr("Список задач"))
+        all_label = "All" if lang() == "en" else "Все"
         status_filter = st.selectbox(
-            "Фильтр по статусу",
-            ["Все", "pending", "routed", "in_progress", "completed", "failed"],
+            tr("Фильтр по статусу"),
+            [all_label, "pending", "routed", "in_progress", "completed", "failed"],
             key="task_status_filter",
         )
         filtered = (
             tasks
-            if status_filter == "Все"
+            if status_filter == all_label
             else [t for t in tasks if t.get("status") == status_filter]
         )
 
@@ -84,7 +89,7 @@ def render() -> None:
         st.divider()
         task_ids = {t.get("id", ""): t for t in filtered}
         if task_ids:
-            selected_id = st.selectbox("Карточка задачи", list(task_ids.keys()))
+            selected_id = st.selectbox(tr("Карточка задачи"), list(task_ids.keys()))
             task = task_ids.get(selected_id)
             if task:
                 _render_task_card(task)
