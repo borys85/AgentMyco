@@ -49,6 +49,8 @@ def build(lang: str) -> None:
         "",
         html,
     )
+    if lang == "en":
+        html = html.replace("<strong>Заметки:</strong>", "<strong>Notes:</strong>")
     # Локальным снимкам экрана добавляем класс shot (см. SHOT_PATCH выше).
     html = re.sub(
         r'<img class="slide-img" src="(screenshots/[^"]+)"',

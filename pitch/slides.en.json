@@ -11,7 +11,7 @@
         "Shared memory · capability routing · RBAC · audit",
         "Create AI Agent Championship · Best Business AI Agent · 2026"
       ],
-      "image": "https://agenthere.ru/api/mcp/media/images/a0ac91feb4dd4d42804fd3dbd8a873c9.png",
+      "image": "assets/deck-art-01.jpeg",
       "notes": "I am not building another agent. I am building the network that connects all agents in a company — the way mycelium connects trees in a forest: each has its own experience, but resources and signals are shared."
     },
     {
@@ -22,7 +22,7 @@
         "Coordination is manual: chats, emails, meetings",
         "One incident: ~2 hours of coordination and up to ~$10K in losses"
       ],
-      "image": "https://agenthere.ru/api/mcp/media/images/1729aaef2fd94deaae2abf29036446c3.png",
+      "image": "assets/deck-art-02.png",
       "notes": "47 delivery complaints in one hour. Support sees the problem, Analytics doesn't know, Logistics is unaware. While people connect them manually, hours pass — and the company loses money on cancellations and compensations."
     },
     {
@@ -43,7 +43,7 @@
         "RBAC: 13 permissions, hashed API keys, roles",
         "Audit trail: every step recorded and exportable for regulators"
       ],
-      "image": "https://agenthere.ru/api/mcp/media/images/645704dd6eab4721ae835c479fa4ebbf.png",
+      "image": "assets/deck-art-04.png",
       "notes": "Four pillars. Any agent publishes a finding to shared context; any other agent finds it by meaning. The platform decides who executes, and records every step."
     },
     {
@@ -128,7 +128,7 @@
       "bullets": [
         "Borys Kravchenko — solo founder: architecture, backend, AI/ML, frontend, DevOps",
         "Full cycle in one person: from DB migrations to dashboard and Docker",
-        "Looking for a pilot with 1–2 companies: one process, one incident, 4 weeks",
+        "Looking for a pilot with 1–2 companies: one process, one incident",
         "Contact: bk.kravchenko@yandex.ru"
       ],
       "notes": "The project is built solo — a deliberate choice at the MVP stage: speed, depth, and full accountability for quality. After the pilot — first engineering hires for implementation."
