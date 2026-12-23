@@ -42,9 +42,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/yourusername/AgentMyco"
-Repository = "https://github.com/yourusername/AgentMyco"
-Issues = "https://github.com/yourusername/AgentMyco/issues"
+Homepage = "https://github.com/borys85/AgentMyco"
+Repository = "https://github.com/borys85/AgentMyco"
+Issues = "https://github.com/borys85/AgentMyco/issues"
 
 [project.scripts]
 agentmyco = "agentmyco.main:run"
