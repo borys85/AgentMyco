@@ -1,5 +1,7 @@
 # AgentMyco
 
+[![CI](https://github.com/borys85/AgentMyco/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/borys85/AgentMyco/actions/workflows/ci.yml)
+
 Инфраструктурная платформа координации ИИ-агентов для enterprise: общий семантический
 контекст, маршрутизация задач по возможностям, RBAC и неизменяемый аудит.
 
