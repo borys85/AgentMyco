@@ -20,7 +20,7 @@
 | 0:50–1:25 | Solution title + Context page | Four pillars, context publishing | "AgentMyco is a shared nervous system for the agent fleet. Shared semantic context, capability-based routing, access control, immutable audit. Any agent publishes a finding — any other agent finds it by meaning." |
 | 1:25–2:45 | **Terminal: live run** | `python scripts/scenario_incident.py` (80 s = 35 s run + pause + zooms) | "Here is a live run. Three agents: support, analytics, operations. Support publishes a critical incident. Analytics and Ops search for evidence by meaning and return findings to the network. Then the only step that uses an LLM: the plan. Severity — critical. Required capabilities — logistics and communication. The router assembles the executors: Ops and Support, score 0.88. The task is completed, the resolution goes back to context." |
 | 2:45–3:20 | Second run / "second incident" block | Second incident starts with existing knowledge | "The key effect of the network: the second incident starts with the resolution of the first. You can replace the agent — the knowledge stays with the company. That's why this is infrastructure, not another chatbot." |
-| 3:20–3:55 | Audit dashboard + LLM degradation terminal | `degraded=True`, audit log | "If Ollama is unavailable, the loop doesn't break: a built-in fallback builds the plan, and the substitution is honestly visible in the audit log. Agent keys are hashed. Everything is local: data never leaves the perimeter. 248 automated tests; acceptance passes with the model switched off." |
+| 3:20–3:55 | Audit dashboard + LLM degradation terminal | `degraded=True`, audit log | "If Ollama is unavailable, the loop doesn't break: a built-in fallback builds the plan, and the substitution is honestly visible in the audit log. Agent keys are hashed. Everything is local: data never leaves the perimeter. 255 automated tests; acceptance passes with the model switched off." |
 | 3:55–4:25 | Dashboard/terminal: numbers | 2h → 25 min, savings, recall@3 | "The numbers: two hours versus 25 minutes. Estimated savings — about $10K per incident. Search quality — recall@3 = 0.83. Everything is reproducible: repository, tests, Docker." |
 | 4:25–4:45 | Closing card | Logo, contact, CTA | "AgentMyco. Not another agent — a network for all agents in the company. I am looking for a pilot: one process, one incident. Let's turn the agent fleet into a system." |
 
@@ -42,7 +42,7 @@
 >
 > And here is the key effect of the network. The second incident starts with the resolution of the first: the network has accumulated experience. You can replace the agent — the knowledge stays with the company. That's why this is infrastructure, not another chatbot.
 >
-> On reliability. If Ollama is unavailable, the loop doesn't break: the built-in fallback builds the plan, and the substitution is honestly visible in the audit log. Agent keys are stored hashed. Everything is local: data never leaves the perimeter. 248 automated tests, and the acceptance test passes with the model switched off.
+> On reliability. If Ollama is unavailable, the loop doesn't break: the built-in fallback builds the plan, and the substitution is honestly visible in the audit log. Agent keys are stored hashed. Everything is local: data never leaves the perimeter. 255 automated tests, and the acceptance test passes with the model switched off.
 >
 > The numbers. Response time: two hours versus 25 minutes. Estimated savings — about $10K per incident, $250–350K per year at two or three incidents a month. Search quality: recall@3 — 0.83 on multilingual embeddings. Everything is reproducible: repository, tests, Docker.
 >
@@ -81,13 +81,13 @@ platform builds the plan, and the substitution is visible in the audit."
 
 1. **Terminal.** `LLM_BACKEND=ollama python scripts/scenario_incident.py` — no cuts, 35–40 s. The 80-second storyboard block is filled as: pause before launch (~10 s) + run 35–40 s + zoom on plan block (~15 s) + pause after `resolve` (~10 s). **Shoot 4 takes**, pick the best; final voice-over numbers come from the chosen take.
 2. **Dashboard.** Open `http://localhost:8501`: Incident timeline, Context search, Audit filters.
-3. **Tests.** `pytest -q` → green `245 passed, 3 skipped`.
+3. **Tests.** `pytest -q` → green `252 passed, 3 skipped`.
 4. **Voice.** Record paragraph by paragraph, 2–3 takes each.
 5. **Edit.** Assemble, add English subtitles with numbers, ambient bed at −20 dB, export MP4.
 
 ## Editing notes
 
-- Duplicate key numbers as on-screen captions: "2h → 25 min", "recall@3 = 0.83", "248 tests".
+- Duplicate key numbers as on-screen captions: "2h → 25 min", "recall@3 = 0.83", "255 tests".
 - Highlight terminal lines: `severity=critical`, `assigned ... score=...`, `closed task ... (completed)`, `plan source=llm`.
 - Do not speed up the live run — honest speed is itself an argument.
 - Subtitles are mandatory: the jury may watch without sound.

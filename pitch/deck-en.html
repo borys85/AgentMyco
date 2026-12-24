@@ -69,7 +69,7 @@
 <section class="slide">
   <div class="slide-body">
     <h2 class="slide-title">AgentMyco — the mycelium for your agents</h2>
-    <ul class="bullets"><li>Shared Context: semantic memory with access control and TTL</li><li>Task Router: the executor is chosen by capabilities, not by name</li><li>RBAC: 13 permissions, hashed API keys, roles</li><li>Audit trail: every step recorded and exportable for regulators</li></ul>
+    <ul class="bullets"><li>Shared Context: shared memory; derived records inherit access control</li><li>Task Router: the executor is chosen by capabilities, not by name</li><li>RBAC: 13 permissions, hashed API keys, roles</li><li>Audit trail: every step recorded; hash chain proves immutability</li></ul>
     <img class="slide-img" src="assets/deck-art-04.png" alt="">
   </div>
   <div class="slide-foot">4 / 12</div>
@@ -78,7 +78,7 @@
 <section class="slide">
   <div class="slide-body">
     <h2 class="slide-title">One loop instead of manual coordination</h2>
-    <ul class="bullets"><li>1. An agent publishes an event to Shared Context</li><li>2. Others find it through semantic search</li><li>3. A task is defined by capabilities — the router assembles a matching team</li><li>4. The executor starts, reports the result, the resolution stays in memory</li><li>5. Every step goes to the audit trail</li></ul>
+    <ul class="bullets"><li>1. An agent publishes an event to Shared Context</li><li>2. Others find it through semantic search</li><li>3. A task is defined by capabilities — the router assembles a matching team</li><li>4. The executor acts through a tool; a second agent verifies the result</li><li>5. The resolution stays in memory, every step goes to the audit trail</li></ul>
     
   </div>
   <div class="slide-foot">5 / 12</div>
@@ -87,7 +87,7 @@
 <section class="slide">
   <div class="slide-body">
     <h2 class="slide-title">TechStore incident: 10:00 → 10:25</h2>
-    <ul class="bullets"><li>Support publishes a critical incident into the shared context</li><li>Investigators find evidence by meaning and return findings to the network</li><li>The LLM builds the plan: severity, root cause, capabilities</li><li>The router assigns Ops and Support; the decision stays in the company</li></ul>
+    <ul class="bullets"><li>Support publishes a critical incident into the shared context</li><li>Investigators find evidence by meaning and return findings to the network</li><li>The LLM builds the plan: severity, root cause, capabilities</li><li>The router assigns Ops, Analytics and Support: Ops reallocates flow, Analytics verifies</li></ul>
     <img class="slide-img shot" src="screenshots/03-terminal.png" alt="">
   </div>
   <div class="slide-foot">6 / 12</div>
@@ -105,7 +105,7 @@
 <section class="slide">
   <div class="slide-body">
     <h2 class="slide-title">An LLM failure doesn't break the loop</h2>
-    <ul class="bullets"><li>Mandatory mock fallback: the plan is built even without the model</li><li>The substitution is visible: degraded=True and the reason in the audit log</li><li>Agent keys are stored hashed, access is enforced by RBAC</li><li>Local-first: Ollama and embeddings stay inside the perimeter — no data leaves</li><li>248 automated tests, including acceptance with Ollama switched off</li></ul>
+    <ul class="bullets"><li>Mandatory mock fallback: the plan is built even without the model</li><li>The substitution is visible: degraded=True and the reason in the audit log</li><li>Keys hashed, access via RBAC, journal protected by a hash chain</li><li>Local-first: Ollama and embeddings stay inside the perimeter — no data leaves</li><li>255 automated tests, including acceptance with Ollama switched off</li></ul>
     
   </div>
   <div class="slide-foot">8 / 12</div>
@@ -114,7 +114,7 @@
 <section class="slide">
   <div class="slide-body">
     <h2 class="slide-title">Numbers you can verify</h2>
-    <ul class="bullets"><li>2 hours → 25 minutes: incident response time</li><li>~$10K saved per incident (estimate)</li><li>~$250K–$350K per year at 2–3 incidents a month (estimate)</li><li>recall@3 = 0.83 with multilingual embeddings</li><li>248 tests: 245 passed, 3 skipped</li><li>Load test: search p50 172 ms, zero errors at 10 clients</li><li>At 2,000 records: 459 ms on ChromaDB vs 798 ms in memory</li></ul>
+    <ul class="bullets"><li>2 hours → 25 minutes: incident response time</li><li>~$10K saved per incident (estimate)</li><li>~$250K–$350K per year at 2–3 incidents a month (estimate)</li><li>recall@3 = 0.83 with multilingual embeddings</li><li>255 tests: 252 passed, 3 skipped</li><li>Load test: search p50 172 ms, zero errors at 10 clients</li><li>At 2,000 records: 459 ms on ChromaDB vs 798 ms in memory</li></ul>
     
   </div>
   <div class="slide-foot">9 / 12</div>
@@ -132,7 +132,7 @@
 <section class="slide">
   <div class="slide-body">
     <h2 class="slide-title">What already works</h2>
-    <ul class="bullets"><li>Working prototype: API, dashboard, Docker, 3 demo scenarios</li><li>Shared Context, Router, RBAC, Audit, Event Bus, metrics and rate limiting</li><li>Open code and 248 tests: the project can be verified, not just watched</li><li>Next: Postgres and pilots with 1–2 companies</li></ul>
+    <ul class="bullets"><li>Working prototype: API, dashboard, Docker, 3 demo scenarios</li><li>Shared Context, Router, RBAC, Audit, Event Bus, metrics and rate limiting</li><li>Open code and 255 tests: the project can be verified, not just watched</li><li>Next: Postgres and pilots with 1–2 companies</li></ul>
     <img class="slide-img shot" src="screenshots/01-incident.png" alt="">
   </div>
   <div class="slide-foot">11 / 12</div>

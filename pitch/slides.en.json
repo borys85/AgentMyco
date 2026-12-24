@@ -38,10 +38,10 @@
     {
       "title": "AgentMyco — the mycelium for your agents",
       "bullets": [
-        "Shared Context: semantic memory with access control and TTL",
+        "Shared Context: shared memory; derived records inherit access control",
         "Task Router: the executor is chosen by capabilities, not by name",
         "RBAC: 13 permissions, hashed API keys, roles",
-        "Audit trail: every step recorded and exportable for regulators"
+        "Audit trail: every step recorded; hash chain proves immutability"
       ],
       "image": "assets/deck-art-04.png",
       "notes": "Four pillars. Any agent publishes a finding to shared context; any other agent finds it by meaning. The platform decides who executes, and records every step."
@@ -52,8 +52,8 @@
         "1. An agent publishes an event to Shared Context",
         "2. Others find it through semantic search",
         "3. A task is defined by capabilities — the router assembles a matching team",
-        "4. The executor starts, reports the result, the resolution stays in memory",
-        "5. Every step goes to the audit trail"
+        "4. The executor acts through a tool; a second agent verifies the result",
+        "5. The resolution stays in memory, every step goes to the audit trail"
       ],
       "notes": "Everything goes through one API. The demo starts with a single command and no external services — SQLite and an in-memory vector store. For production the same settings switch to Postgres, Chroma and Ollama."
     },
@@ -63,7 +63,7 @@
         "Support publishes a critical incident into the shared context",
         "Investigators find evidence by meaning and return findings to the network",
         "The LLM builds the plan: severity, root cause, capabilities",
-        "The router assigns Ops and Support; the decision stays in the company"
+        "The router assigns Ops, Analytics and Support: Ops reallocates flow, Analytics verifies"
       ],
       "image": "screenshots/03-terminal.png",
       "notes": "The screenshot above is a live run of python scripts/scenario_incident.py. Without Ollama the plan is built by the stub, so the demo works on any judge's laptop. With a live model the plan is written by qwen2.5-coder:7b."
@@ -83,9 +83,9 @@
       "bullets": [
         "Mandatory mock fallback: the plan is built even without the model",
         "The substitution is visible: degraded=True and the reason in the audit log",
-        "Agent keys are stored hashed, access is enforced by RBAC",
+        "Keys hashed, access via RBAC, journal protected by a hash chain",
         "Local-first: Ollama and embeddings stay inside the perimeter — no data leaves",
-        "248 automated tests, including acceptance with Ollama switched off"
+        "255 automated tests, including acceptance with Ollama switched off"
       ],
       "notes": "The LLM is deliberately kept out of the search and routing path. The model only affects the plan — and its failure cannot assign an unsuitable executor. This is an architectural constraint, not a wish."
     },
@@ -96,7 +96,7 @@
         "~$10K saved per incident (estimate)",
         "~$250K–$350K per year at 2–3 incidents a month (estimate)",
         "recall@3 = 0.83 with multilingual embeddings",
-        "248 tests: 245 passed, 3 skipped",
+        "255 tests: 252 passed, 3 skipped",
         "Load test: search p50 172 ms, zero errors at 10 clients",
         "At 2,000 records: 459 ms on ChromaDB vs 798 ms in memory"
       ],
@@ -117,7 +117,7 @@
       "bullets": [
         "Working prototype: API, dashboard, Docker, 3 demo scenarios",
         "Shared Context, Router, RBAC, Audit, Event Bus, metrics and rate limiting",
-        "Open code and 248 tests: the project can be verified, not just watched",
+        "Open code and 255 tests: the project can be verified, not just watched",
         "Next: Postgres and pilots with 1–2 companies"
       ],
       "image": "screenshots/01-incident.png",

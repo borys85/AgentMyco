@@ -186,11 +186,11 @@ python scripts/scenario_incident.py
 ```
 
 ```
-инцидент ──> intake ──> investigate ──> plan ──> route ──> resolve
-             публикует   агенты ищут    LLM      роутер     исполнитель
-             в контекст   улики,        строит   подбирает  закрывает
-             и пишет      публикуют     план     набор      задачу
-             находки      находки       по уликам агентов    задачу
+инцидент ──> intake ──> investigate ──> plan ──> route ──> act ──> verify ──> resolve
+             публикует   агенты ищут    LLM      роутер     исполнитель  второй     исполнитель
+             в контекст   улики,        строит   подбирает  действует    агент      закрывает
+             и пишет      публикуют     план     набор      через        проверяет  задачу
+             находки      находки       по уликам агентов    инструмент   результат
 ```
 
 | Узел | Что делает | Ходит ли в LLM |
@@ -199,8 +199,16 @@ python scripts/scenario_incident.py
 | `investigate` | каждый расследователь ищет по смыслу и возвращает находки в сеть | нет |
 | `plan` | `LLMClient` строит `IncidentPlan` (severity, корневая, шаги, компетенции) | **да** |
 | `route` | платформа создаёт задачу и подбирает исполнителей по capabilities | нет |
-| `resolve` | исполнитель стартует задачу, присылает результат, решение уходит в контекст | нет |
+| `act` | назначенный исполнитель вызывает инструмент (`reallocate_load`) — реальное действие, а не пересказ плана | нет |
+| `verify` | второй, независимый агент проверяет результат (`verify_capacity`); провал — эскалация | нет |
+| `resolve` | исполнитель закрывает задачу, решение уходит в контекст (с унаследованными правами) | нет |
 | `escalate` | фиксирует причину эскалации в контексте и аудит-логе | нет |
+
+Инструменты — детерминированный цифровой двойник складской сети (`services/tool_service.py`):
+`reallocate_load` перераспределяет 40% потока MSK-4 → Domodedovo (MSK-4 118% → 70.8%,
+Domodedovo 55% → 78.6%), `verify_capacity` проверяет, что ни один хаб не выше 100%.
+Оба вызова пишутся в аудит (`tool.call`, `tool.verify`), а `verify` выполняется агентом
+с компетенциями анализа, не тем, кто действовал.
 
 LLM участвует только в узле `plan`. В пути поиска и маршрутизации её нет, поэтому падение
 модели не может ни испортить выдачу улик, ни назначить неподходящего агента.
@@ -255,6 +263,10 @@ LLM деградировала   : LLMUnavailableError: Ollama недоступ�
 нужны компетенции   : transport_scheduling, warehouse_management, customer_communication
 - route: задача tsk_424da143f6ea назначена Ops Agent(transport_scheduling, warehouse_management),
   Support Agent(customer_communication), score=0.88
+- act: Ops Agent вызвал инструмент reallocate_load(MSK-4 -> Domodedovo, 40%):
+  MSK-4 118.0%, Domodedovo 55.0% -> MSK-4 70.8%, Domodedovo 78.6%
+- verify: Analytics Agent проверил verify_capacity — ok (MSK-4 70.8%, Domodedovo 78.6%, лимит 100.0%)
+- resolve: Ops Agent закрыл задачу tsk_424da143f6ea (completed)
 ```
 
 Решение первого инцидента остаётся в общем контексте, поэтому второй инцидент
@@ -272,7 +284,8 @@ LLM деградировала   : LLMUnavailableError: Ollama недоступ�
 | Семантический поиск      | готово | `vectorstore.py` + `embeddings.py` (hash, sentence-transformers, ollama) |
 | Task Router              | готово | `services/router_service.py` (greedy set cover) |
 | RBAC + API-ключи         | готово | `core/security.py`, `services/permission_service.py` |
-| Audit trail              | готово | `services/audit_service.py`, экспорт CSV/JSON |
+| Audit trail              | готово | `services/audit_service.py`, hash-цепочка, `GET /audit/verify`, экспорт CSV/JSON |
+| Инструменты агентов      | готово | `services/tool_service.py` (`reallocate_load`, `verify_capacity`) |
 | Event Bus (pub/sub)      | готово | `services/event_service.py`, WebSocket-поток |
 | Swagger UI               | готово | `/docs`                                     |
 | Streamlit Dashboard      | готово | `src/dashboard/` (5 страниц: incident, agents, context, tasks, audit) |
@@ -283,7 +296,7 @@ LLM деградировала   : LLMUnavailableError: Ollama недоступ�
 | Демо-данные (seed)       | готово | `seed.py`, `scripts/seed.py` (5 агентов, 1000 контекстов, таймлайн инцидента) |
 | Запуск в Docker          | готово | `Dockerfile`, `docker-compose.yml`, CI-задача `docker-e2e` |
 | CORS + аудит зависимостей | готово | `config.py`, `main.py`, `make audit`          |
-| Тесты                    | 248 шт. | `tests/` (`pytest -q`)                      |
+| Тесты                    | 255 шт. | `tests/` (`pytest -q`)                      |
 
 ## API
 
@@ -313,6 +326,7 @@ DELETE /permissions/{agent_id}/{permission}   отозвать
 POST   /permissions/validate         проверка права
 
 GET    /audit/logs                   журнал действий
+GET    /audit/verify                 проверка hash-цепочки журнала (ok, checked, broken_at)
 GET    /audit/export?format=csv      выгрузка для регулятора
 ```
 
@@ -377,6 +391,26 @@ SQLite не пишет смещение часового пояса; едины�
 равно писал бы находки в одну сессию. Последовательный обход даёт тот же
 результат по составу и не требует отдельной сессии на ветку.
 
+**9. Производные записи наследуют access_control источников.**
+Находка расследователя получает пересечение прав найденных улик, решение —
+пересечение прав инцидента и всех улик, эскалация — права инцидента. Пересечение
+только сужает доступ (`*` — публичный, `* ∩ X = X`), поэтому конфиденциальная
+улика не становится доступной постороннему агенту через пересказ в находке или
+решении. На это есть отдельный тест `TestAccessInheritance`.
+
+**10. Действие агента и его проверка — разные агенты и разные инструменты.**
+Исполнитель вызывает инструмент (`act`, `tool.call` в аудите), результат
+проверяет агент с компетенциями анализа (`verify`, `tool.verify`), и только потом
+задача закрывается. Провал проверки переводит задачу в `failed` и эскалацию, а не
+в «completed» с красивым планом. Это делает автономность агентов проверяемой.
+
+**11. Аудит защищён hash-цепочкой (tamper-evident).**
+У каждой записи есть `seq`, `prev_hash` и `hash` (SHA-256 канонического JSON:
+`sort_keys`, `ensure_ascii=False`, компактные разделители). `GET /audit/verify`
+пересчитывает цепочку и возвращает `{ok, checked, broken_at, reason}`: подмена,
+удаление или вставка записи ломает цепочку. Миграция `a1b2c3d4e5f6` добавляет
+колонки; старые записи остаются с `NULL` и в проверку не входят.
+
 ---
 
 ## Структура
@@ -409,7 +443,7 @@ scripts/measure_retrieval.py   Замер качества поиска
 scripts/migrate.py     Миграции из любого каталога (upgrade/downgrade/revision)
 scripts/seed.py        Демо-данные: 5 агентов + 1000 контекстов
 migrations/            Alembic: env.py + ревизии схемы (источник истины)
-tests/                 unit + integration (207 тестов)
+tests/                 unit + integration (255 тестов)
 ```
 
 ## Команды разработчика

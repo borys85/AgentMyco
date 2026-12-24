@@ -132,57 +132,57 @@ That's why this is infrastructure, not
 another chatbot.
 
 27
-00:02:11,375 --> 00:02:12,330
+00:02:39,375 --> 00:02:40,330
 On reliability.
 
 28
-00:02:12,330 --> 00:02:21,688
+00:02:40,330 --> 00:02:49,688
 If Ollama is unavailable, the loop doesn't
 break: the built-in fallback builds the
 plan, and the substitution is honestly
 visible in the audit log.
 
 29
-00:02:21,688 --> 00:02:26,971
+00:02:49,688 --> 00:02:54,971
 Agent keys are stored hashed. Everything
 is local: data never leaves the perimeter.
 
 30
-00:02:26,971 --> 00:02:32,064
-248 automated tests, and the acceptance
+00:02:54,971 --> 00:03:00,064
+255 automated tests, and the acceptance
 test passes with the model switched off.
 
 31
-00:02:47,250 --> 00:02:51,487
+00:03:15,250 --> 00:03:19,487
 The numbers. Response time: two hours
 versus 25 minutes.
 
 32
-00:02:51,487 --> 00:02:58,902
+00:03:19,487 --> 00:03:26,902
 Estimated savings — about $10K per
 incident, $250–350K per year at two or
 three incidents a month.
 
 33
-00:02:58,902 --> 00:03:03,366
+00:03:26,902 --> 00:03:31,366
 Search quality: recall@3 — 0.83 on
 multilingual embeddings.
 
 34
-00:03:03,366 --> 00:03:07,451
+00:03:31,366 --> 00:03:35,451
 Everything is reproducible: repository,
 tests, Docker.
 
 35
-00:03:22,250 --> 00:03:26,502
+00:03:50,250 --> 00:03:54,502
 AgentMyco. Not another agent — a network
 for all agents in the company.
 
 36
-00:03:26,502 --> 00:03:29,617
+00:03:54,502 --> 00:03:57,617
 I am looking for a pilot: one process, one
 incident.
 
 37
-00:03:29,617 --> 00:03:32,072
+00:03:57,617 --> 00:04:00,072
 Let's turn the agent fleet into a system.

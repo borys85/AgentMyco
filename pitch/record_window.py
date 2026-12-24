@@ -202,8 +202,15 @@ def main() -> int:
                 data = data[: width * height * 4].ljust(width * height * 4, b"\x00")
             else:
                 data = data[: width * height * 4]
-            proc.stdin.write(data)
-            frames += 1
+            # PrintWindow большого окна консоли может не успевать за 1/fps.
+            # Если просто писать по кадру на итерацию, видео получится ускоренным
+            # (кадры «убегают» от реального времени). Поэтому добиваем отставание
+            # повторами последнего кадра: длительность ролика равна времени съёмки.
+            slot = int((time.time() - started) * args.fps) + 1
+            repeat = max(1, slot - frames)
+            for _ in range(repeat):
+                proc.stdin.write(data)
+                frames += 1
             target = started + frames / args.fps
             delay = target - time.time()
             if delay > 0:

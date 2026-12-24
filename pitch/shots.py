@@ -61,11 +61,11 @@ def build_shots(language: str) -> list[dict]:
         },
         {
             "type": "take",
-            # RU: дубль с русским выводом сценария (take6, 46.8 с).
-            # EN: дубль с локализованным выводом (--lang en, живая Ollama, 40.7 с).
-            "file": "04-terminal-en-ollama-take1" if en else "04-terminal-ollama-take6",
+            # RU: дубль с русским выводом сценария (take10, 75.9 с).
+            # EN: дубль с локализованным выводом (--lang en, живая Ollama, 63.1 с).
+            "file": "04-terminal-en-ollama-take4" if en else "04-terminal-ollama-take10",
             "start": 0,
-            "end": 40.7 if en else 46.8,
+            "end": 63.1 if en else 75.9,
             "speed": speed,
             "captions": [
                 {
@@ -74,9 +74,11 @@ def build_shots(language: str) -> list[dict]:
                     "dur": 7,
                 },
                 {
-                    # Факт EN-дубля (живая Ollama, EN-промпт): score=0.88, Ops + Support.
+                    # Факт дублей (живая Ollama): score=0.88, Ops + Support + Analytics.
                     "text": (
-                        "score 0.88  ·  Ops + Support" if en else "score 0.82  ·  Ops + Support"
+                        "score 0.88  ·  Ops + Support + Analytics"
+                        if en
+                        else "score 0.88  ·  Ops + Support + Analytics"
                     ),
                     "at": 22,
                     "dur": 8,
@@ -117,7 +119,7 @@ def build_shots(language: str) -> list[dict]:
             "end": 49 if en else 56,
             "speed": speed,
             "captions": [
-                {"text": "248 tests" if en else "248 тестов", "at": 5 if en else 3, "dur": 5}
+                {"text": "255 tests" if en else "255 тестов", "at": 5 if en else 3, "dur": 5}
             ],
         },
         {"type": "card", "dur": 12, "lines": closing_lines},

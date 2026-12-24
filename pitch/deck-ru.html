@@ -69,7 +69,7 @@
 <section class="slide">
   <div class="slide-body">
     <h2 class="slide-title">AgentMyco — мицелий для ваших агентов</h2>
-    <ul class="bullets"><li>Shared Context: общая семантическая память с правами доступа и TTL</li><li>Task Router: исполнитель подбирается по компетенциям, а не по названию</li><li>RBAC: 13 прав, API-ключи с хешированием, роли</li><li>Audit trail: каждый шаг записан и выгружается для регулятора</li></ul>
+    <ul class="bullets"><li>Shared Context: общая память; права наследуются производными записями</li><li>Task Router: исполнитель подбирается по компетенциям, а не по названию</li><li>RBAC: 13 прав, API-ключи с хешированием, роли</li><li>Audit trail: каждый шаг записан, hash-цепочка доказывает неизменяемость</li></ul>
     <img class="slide-img" src="assets/deck-art-04.png" alt="">
   </div>
   <div class="slide-foot">4 / 12</div>
@@ -78,7 +78,7 @@
 <section class="slide">
   <div class="slide-body">
     <h2 class="slide-title">Один контур вместо ручной координации</h2>
-    <ul class="bullets"><li>1. Агент публикует событие в Shared Context</li><li>2. Остальные находят его семантическим поиском</li><li>3. Задача описывается компетенциями — роутер собирает набор агентов</li><li>4. Исполнитель стартует, присылает результат, решение остаётся в памяти</li><li>5. Каждый шаг — в audit trail</li></ul>
+    <ul class="bullets"><li>1. Агент публикует событие в Shared Context</li><li>2. Остальные находят его семантическим поиском</li><li>3. Задача описывается компетенциями — роутер собирает набор агентов</li><li>4. Исполнитель действует через инструмент, второй агент проверяет результат</li><li>5. Решение остаётся в памяти, каждый шаг — в audit trail</li></ul>
     
   </div>
   <div class="slide-foot">5 / 12</div>
@@ -87,7 +87,7 @@
 <section class="slide">
   <div class="slide-body">
     <h2 class="slide-title">Инцидент TechStore: 10:00 → 10:25</h2>
-    <ul class="bullets"><li>Support публикует критический инцидент в общий контекст</li><li>Investigators ищут улики по смыслу и возвращают находки в сеть</li><li>LLM строит план: severity, корневая причина, компетенции</li><li>Роутер назначает Ops и Support, решение остаётся в компании</li></ul>
+    <ul class="bullets"><li>Support публикует критический инцидент в общий контекст</li><li>Investigators ищут улики по смыслу и возвращают находки в сеть</li><li>LLM строит план: severity, корневая причина, компетенции</li><li>Роутер назначает Ops, Analytics и Support: Ops перераспределяет поток, Analytics проверяет</li></ul>
     <img class="slide-img shot" src="screenshots/03-terminal.png" alt="">
   </div>
   <div class="slide-foot">6 / 12</div>
@@ -105,7 +105,7 @@
 <section class="slide">
   <div class="slide-body">
     <h2 class="slide-title">Падение LLM не роняет контур</h2>
-    <ul class="bullets"><li>Обязательный mock-фолбэк: план строится даже без модели</li><li>Подмена видна честно: degraded=True и причина в аудит-логе</li><li>Ключи агентов хранятся хешированными, доступ — по RBAC</li><li>Local-first: Ollama и эмбеддинги внутри контура — данные не уходят</li><li>248 автотестов, включая приёмку при выключенной Ollama</li></ul>
+    <ul class="bullets"><li>Обязательный mock-фолбэк: план строится даже без модели</li><li>Подмена видна честно: degraded=True и причина в аудит-логе</li><li>Ключи хешированы, доступ по RBAC, журнал защищён hash-цепочкой</li><li>Local-first: Ollama и эмбеддинги внутри контура — данные не уходят</li><li>255 автотеста, включая приёмку при выключенной Ollama</li></ul>
     
   </div>
   <div class="slide-foot">8 / 12</div>
@@ -114,7 +114,7 @@
 <section class="slide">
   <div class="slide-body">
     <h2 class="slide-title">Цифры, которые можно проверить</h2>
-    <ul class="bullets"><li>2 часа → 25 минут: время реакции на инцидент</li><li>~800 тыс ₽ экономии на инцидент (оценка)</li><li>20–30 млн ₽ в год при 2–3 инцидентах в месяц (оценка)</li><li>recall@3 = 0.83 на multilingual-эмбеддингах</li><li>248 тестов: 245 passed, 3 skipped</li><li>Нагрузочный тест: p50 поиска 172 мс, 0 ошибок на 10 клиентов</li><li>Масштаб 2000 записей: 459 мс на ChromaDB против 798 мс в памяти</li></ul>
+    <ul class="bullets"><li>2 часа → 25 минут: время реакции на инцидент</li><li>~800 тыс ₽ экономии на инцидент (оценка)</li><li>20–30 млн ₽ в год при 2–3 инцидентах в месяц (оценка)</li><li>recall@3 = 0.83 на multilingual-эмбеддингах</li><li>255 теста: 252 passed, 3 skipped</li><li>Нагрузочный тест: p50 поиска 172 мс, 0 ошибок на 10 клиентов</li><li>Масштаб 2000 записей: 459 мс на ChromaDB против 798 мс в памяти</li></ul>
     
   </div>
   <div class="slide-foot">9 / 12</div>
@@ -132,7 +132,7 @@
 <section class="slide">
   <div class="slide-body">
     <h2 class="slide-title">Что уже работает</h2>
-    <ul class="bullets"><li>Рабочий прототип: API, дашборд, Docker, 3 демо-сценария</li><li>Shared Context, Router, RBAC, Audit, Event Bus, метрики и rate limiting</li><li>Открытый код и 248 тестов: проект можно проверить, а не только посмотреть</li><li>Дальше: Postgres и пилоты с 1–2 компаниями</li></ul>
+    <ul class="bullets"><li>Рабочий прототип: API, дашборд, Docker, 3 демо-сценария</li><li>Shared Context, Router, RBAC, Audit, Event Bus, метрики и rate limiting</li><li>Открытый код и 255 теста: проект можно проверить, а не только посмотреть</li><li>Дальше: Postgres и пилоты с 1–2 компаниями</li></ul>
     <img class="slide-img shot" src="screenshots/01-incident.png" alt="">
   </div>
   <div class="slide-foot">11 / 12</div>

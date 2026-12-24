@@ -46,7 +46,7 @@ PARAGRAPHS_RU = [
     "Именно поэтому это не ещё один чат-бот, а инфраструктура.",
     "Про надёжность. Если Ollama недоступна — контур не падает: план строит "
     "встроенный фолбэк, а подмена честно видна в аудит-логе. Ключи агентов хранятся "
-    "хешированными. Всё локально: данные не покидают контур. 248 автотестов, и "
+    "хешированными. Всё локально: данные не покидают контур. 255 автотестов, и "
     "приёмочный тест проходит при выключенной модели.",
     "Цифры. Время реакции: два часа против 25 минут. Оценка экономии — около 800 тысяч "
     "рублей на инцидент, 20–30 миллионов в год при двух-трёх инцидентах в месяц. "
@@ -85,7 +85,7 @@ PARAGRAPHS_EN = [
     "On reliability. If Ollama is unavailable, the loop doesn't break: the built-in "
     "fallback builds the plan, and the substitution is honestly visible in the audit log. "
     "Agent keys are stored hashed. Everything is local: data never leaves the perimeter. "
-    "248 automated tests, and the acceptance test passes with the model switched off.",
+    "255 automated tests, and the acceptance test passes with the model switched off.",
     "The numbers. Response time: two hours versus 25 minutes. Estimated savings — about "
     "$10K per incident, $250–350K per year at two or three incidents a month. "
     "Search quality: recall@3 — 0.83 on multilingual embeddings. "

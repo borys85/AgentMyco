@@ -39,7 +39,7 @@ src/agentmyco/
 ├── models/            ORM: Agent, ContextRecord, Task, PermissionGrant, AuditLog
 ├── schemas/           Pydantic-схемы запросов/ответов
 ├── repositories/      Слой доступа к данным
-├── services/          agent, context, task, permission, audit, router, event, realtime, workflow
+├── services/          agent, context, task, permission, audit, router, event, realtime, tool, workflow
 ├── ai/                llm_client (Ollama + mock), prompts (IncidentPlan, tolerant-парсер)
 └── api/v1/            agents, context, tasks, permissions, audit, events (+ router.py)
 src/dashboard/         Streamlit: app, agents, context, tasks, audit, api_client
@@ -128,7 +128,13 @@ alembic check                     # сверка миграций и модел�
 
 ## Оркестрация инцидентов (Phase 3)
 
-Workflow: `intake → investigate → plan → route → resolve` (+ `escalate`). LLM участвует **только в узле `plan`**; поиск улик и маршрутизация детерминированы, поэтому сбой модели не ломает контур.
+Workflow: `intake → investigate → plan → route → act → verify → resolve` (+ `escalate`). LLM участвует **только в узле `plan`**; поиск улик и маршрутизация детерминированы, поэтому сбой модели не ломает контур.
+
+Узел `act` — назначенный исполнитель вызывает инструмент (`services/tool_service.py`: цифровой двойник складской сети `WarehouseTools.reallocate_load`, MSK-4 118% → 70.8%); узел `verify` — второй, независимый агент (компетенции анализа) проверяет результат (`verify_capacity`, ни один хаб не > 100%). Провал проверки переводит задачу в `failed` и эскалацию. Вызовы пишутся в аудит как `tool.call` / `tool.verify`.
+
+Производные записи наследуют `access_control` источников: находка — пересечение прав улик, решение — пересечение прав инцидента и всех улик, эскалация — права инцидента (`_intersect_access`: `*` публичный, пересечение только сужает).
+
+Аудит защищён hash-цепочкой: у записи `seq`, `prev_hash`, `hash` (SHA-256 канонического JSON), `GET /api/v1/audit/verify` пересчитывает цепочку (`{ok, checked, broken_at, reason}`). Миграция `a1b2c3d4e5f6`.
 
 Каскад деградации плана: Ollama с таймаутом → mock-фолбэк (`degraded=True`) → одна переформулированная попытка → `fallback_plan` силами платформы (severity не понижается). Компетенции заземляются на реально зарегистрированные (`ground_plan`, `ground_capabilities`).
 
@@ -151,7 +157,7 @@ POST   /tasks/submit             POST   /tasks/{id}/route        POST   /tasks/{
 POST   /tasks/{id}/result        GET    /tasks/{id}
 POST   /permissions/grant        DELETE /permissions/{agent_id}/{permission}
 POST   /permissions/validate
-GET    /audit/logs               GET    /audit/export?format=csv
+GET    /audit/logs               GET    /audit/verify            GET    /audit/export?format=csv
 ```
 
 ## Настройки (переменные окружения)
@@ -199,7 +205,7 @@ make backup       # git bundle резервной копии истории
 
 - Фреймворк: **pytest** (`asyncio_mode = "auto"`, `testpaths = ["tests"]`, `pythonpath = ["src"]`).
 - Разделение: `tests/unit/` (ядро, эмбеддинги, LLM-клиент, миграции, качество поиска) и `tests/integration/` (API, CORS, события/WebSocket, seed, workflow).
-- Общее число тестов — 248.
+- Общее число тестов — 255.
 - Интеграционные тесты и приёмка проходят **при выключенной Ollama** (mock-фолбэк) и без внешних сервисов.
 
 ## Правила разработки
@@ -228,6 +234,9 @@ make backup       # git bundle резервной копии истории
 6. **LLM вне пути поиска и маршрутизации** — вызывается ровно в узле `plan`.
 7. **Подмена модели всегда видна** — `degraded=True`, причина в `error`, `source = ollama+mock-fallback`.
 8. **Ветки графа последовательные** — один `AsyncSession` не конкурентен.
+9. **Производные записи наследуют access_control источников** — пересечение прав, только сужение (конфиденциальная улика не утекает через находку/решение).
+10. **Действие и проверка — разные агенты** — исполнитель вызывает инструмент, независимый аналитик проверяет; провал → `failed` + эскалация.
+11. **Аудит tamper-evident** — hash-цепочка `seq/prev_hash/hash`, `GET /audit/verify`; подмена записи ломает цепочку.
 
 ## Полезные ссылки
 

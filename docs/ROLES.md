@@ -72,11 +72,15 @@
 **Фаза 3**
 - ✅ **ВЫПОЛНЕНО** LangGraph workflow «инцидент → расследование → решение» на 3 агентах:
   `services/workflow_service.py` — узлы `intake` → `investigate` → `plan` → `route` →
-  `resolve`/`escalate`. `langgraph` опционален (`pip install -e ".[llm]"`): без него тот же
+  `act` (инструмент) → `verify` (независимая проверка) → `resolve`/`escalate`.
+  `langgraph` опционален (`pip install -e ".[llm]"`): без него тот же
   набор узлов проходит `_run_sequential`, поэтому демо не зависит от наличия библиотеки.
   Ветки последовательные — один `AsyncSession` не конкурентен.
+  Производные записи наследуют `access_control` источников; аудит защищён hash-цепочкой
+  (`GET /api/v1/audit/verify`).
   → приёмка: `python scripts/scenario_incident.py` (работает и при выключенном Ollama),
-  `tests/integration/test_workflow.py` — 13 тестов, включая обе эскалации и сверку движков
+  `tests/integration/test_workflow.py` — 16 тестов, включая обе эскалации, действие через
+  инструмент с проверкой, наследование прав и сверку движков
 - 🟡 Расширить `select_agents`: учитывать `required` против частичного покрытия и
   возвращать объяснение назначения (почему выбран этот агент) — это спрашивает жюри
 - 🟢 Dead letter queue для неотправленных событий
