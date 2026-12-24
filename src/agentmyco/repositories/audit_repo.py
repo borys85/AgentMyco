@@ -19,6 +19,20 @@ class AuditRepository:
         await self._session.commit()
         return entry
 
+    async def last(self) -> AuditLog | None:
+        """Последняя запись с hash-цепочкой (максимальный seq)."""
+
+        stmt = (
+            select(AuditLog).where(AuditLog.seq.is_not(None)).order_by(AuditLog.seq.desc()).limit(1)
+        )
+        return (await self._session.execute(stmt)).scalars().first()
+
+    async def chain(self) -> Sequence[AuditLog]:
+        """Все записи с hash-цепочкой в порядке возрастания seq."""
+
+        stmt = select(AuditLog).where(AuditLog.seq.is_not(None)).order_by(AuditLog.seq.asc())
+        return (await self._session.execute(stmt)).scalars().all()
+
     async def search(
         self,
         agent_id: str | None = None,

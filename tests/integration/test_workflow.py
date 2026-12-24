@@ -131,6 +131,98 @@ class TestHappyPath:
         assert result.trace[0].startswith("intake:")
         assert result.trace[-1].startswith("resolve:")
 
+    async def test_executor_acts_through_tool_and_result_is_verified(self, session) -> None:
+        """Задача закрывается не текстом плана: агент вызывает инструмент, другой проверяет."""
+
+        principals = await build_mesh(session)
+        support = principals["Support Agent"]
+        support = await grant_submit(session, support)
+
+        result = await run_incident_workflow(
+            session,
+            incident=INCIDENT,
+            reporter=support,
+            investigators=[principals["Analytics Agent"], principals["Ops Agent"]],
+            priority="critical",
+            llm=MockLLMClient(),
+        )
+
+        assert result.resolved
+        assert result.tool_call is not None
+        assert result.tool_call["tool"] == "reallocate_load"
+        assert result.tool_call["ok"] is True
+        assert result.tool_call["by"] == principals["Ops Agent"].agent_id
+        after = result.tool_call["detail"]["after"]
+        assert after["MSK-4"] <= 100.0
+        assert after["Domodedovo"] <= 100.0
+        assert result.tool_call["detail"]["before"]["MSK-4"] > 100.0
+
+        assert result.verification is not None
+        assert result.verification["tool"] == "verify_capacity"
+        assert result.verification["ok"] is True
+        assert result.verification["independent"] is True
+        assert result.verification["by"] == principals["Analytics Agent"].agent_id
+
+        assert result.resolution["tool_call"]["tool"] == "reallocate_load"
+        assert result.resolution["verification"]["ok"] is True
+        assert any(line.startswith("act:") for line in result.trace)
+        assert any(line.startswith("verify:") for line in result.trace)
+
+        actions = {entry.action for entry in await AuditService(session).search(limit=200)}
+        assert {"tool.call", "tool.verify"} <= actions
+
+    async def test_verifier_comes_from_registry_when_analyst_not_assigned(self, session) -> None:
+        """Проверка не зависит от маршрута: аналитик из реестра проверит и без назначения."""
+
+        principals = await build_mesh(session)
+        support = await grant_submit(session, principals["Support Agent"])
+
+        # План требует только логистику и коммуникации: аналитик в маршрут не попадёт.
+        plan = (
+            '{"severity": "critical", "root_cause": "перегружен хаб МСК-4", '
+            '"actions": [{"title": "Перераспределить поток", '
+            '"capability": "logistics_optimization"}, '
+            '{"title": "Уведомить клиентов", "capability": "customer_communication"}], '
+            '"required_capabilities": ["logistics_optimization", "customer_communication"], '
+            '"confidence": 0.8}'
+        )
+
+        result = await run_incident_workflow(
+            session,
+            incident=INCIDENT,
+            reporter=support,
+            investigators=[principals["Analytics Agent"], principals["Ops Agent"]],
+            priority="critical",
+            llm=MockLLMClient(responder=lambda prompt: plan),
+        )
+
+        assert result.resolved
+        assert principals["Analytics Agent"].agent_id not in result.assignees
+        assert result.tool_call is not None
+        assert result.verification is not None
+        assert result.verification["ok"] is True
+        assert result.verification["independent"] is True
+        assert result.verification["by"] == principals["Analytics Agent"].agent_id
+
+    async def test_audit_chain_is_valid_after_workflow(self, session) -> None:
+        principals = await build_mesh(session)
+        support = await grant_submit(session, principals["Support Agent"])
+
+        await run_incident_workflow(
+            session,
+            incident=INCIDENT,
+            reporter=support,
+            investigators=[principals["Analytics Agent"], principals["Ops Agent"]],
+            priority="critical",
+            llm=MockLLMClient(),
+        )
+
+        audit = AuditService(session)
+        report = await audit.verify()
+        assert report["ok"] is True
+        assert report["checked"] >= 10
+        assert report["broken_at"] is None
+
     async def test_resolution_stays_in_shared_context(self, session) -> None:
         principals = await build_mesh(session)
         support = principals["Support Agent"]
@@ -219,6 +311,73 @@ class TestHappyPath:
         assert second.resolved
         contents = " ".join(item["content"] for item in second.evidence)
         assert "РЕШЕНИЕ инцидента" in contents or "НАХОДКА" in contents
+
+
+class TestAccessInheritance:
+    async def test_confidential_evidence_does_not_leak_through_derived_records(
+        self, session
+    ) -> None:
+        """Находка и решение наследуют ограничения улик, а не публикуются как '*'."""
+
+        principals = await build_mesh(session, with_background=False)
+        support = principals["Support Agent"]
+        support = await grant_submit(session, support)
+        ops = principals["Ops Agent"]
+        analytics = principals["Analytics Agent"]
+
+        stranger_agent, _ = await AgentService(session).register(
+            AgentRegisterRequest(
+                name="Stranger Agent", capabilities=["data_analysis"], role="worker"
+            )
+        )
+        stranger = await PermissionService(session).principal(
+            stranger_agent.id, stranger_agent.name, "worker"
+        )
+
+        # Конфиденциальная улика: доступна только Ops (владелец) и Analytics.
+        await ContextService(session).publish(
+            ops,
+            ContextPublishRequest(
+                content=(
+                    "Аномалия: загрузка хаба МСК-4 — 118% мощности, "
+                    "резерв Домодедово — 40% потока."
+                ),
+                category="capacity_plan",
+                priority="normal",
+                access_control=[ops.agent_id, analytics.agent_id],
+            ),
+        )
+
+        result = await run_incident_workflow(
+            session,
+            incident=INCIDENT,
+            reporter=support,
+            investigators=[analytics, ops],
+            priority="critical",
+            llm=MockLLMClient(),
+        )
+        assert result.resolved
+
+        contexts = ContextService(session)
+        # Analytics (участник) видит и находку с деталями улики, и решение.
+        hits, _ = await contexts.query(
+            analytics, ContextQueryRequest(query="НАХОДКА расследование", n_results=10)
+        )
+        assert any("Ближайшая" in hit["content"] for hit in hits)
+        hits, _ = await contexts.query(
+            analytics, ContextQueryRequest(query="РЕШЕНИЕ инцидента доставка", n_results=10)
+        )
+        assert any(hit["content"].startswith("РЕШЕНИЕ") for hit in hits)
+
+        # Посторонний агент не видит ни находку с деталями, ни решение.
+        hits, _ = await contexts.query(
+            stranger, ContextQueryRequest(query="НАХОДКА расследование", n_results=10)
+        )
+        assert not any("Ближайшая" in hit["content"] for hit in hits)
+        hits, _ = await contexts.query(
+            stranger, ContextQueryRequest(query="РЕШЕНИЕ инцидента доставка", n_results=10)
+        )
+        assert not any(hit["content"].startswith("РЕШЕНИЕ") for hit in hits)
 
 
 class TestDegradedLLM:
@@ -423,6 +582,8 @@ class TestEngines:
             "investigate",
             "plan",
             "route",
+            "act",
+            "verify",
             "resolve",
         ]
         assert sequential_result.plan.severity == graph_result.plan.severity

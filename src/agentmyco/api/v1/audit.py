@@ -10,9 +10,21 @@ from fastapi import APIRouter, Depends, Query, Response
 
 from agentmyco.api.dependencies import AuditServiceDep, require
 from agentmyco.core.security import Principal
-from agentmyco.schemas import AuditRead
+from agentmyco.schemas import AuditRead, AuditVerifyResponse
 
 router = APIRouter(prefix="/audit", tags=["audit"])
+
+
+@router.get(
+    "/verify",
+    response_model=AuditVerifyResponse,
+    summary="Проверка целостности журнала (hash-цепочка)",
+)
+async def verify_logs(
+    service: AuditServiceDep,
+    _: Principal = Depends(require("audit:read")),
+) -> AuditVerifyResponse:
+    return AuditVerifyResponse(**await service.verify())
 
 
 @router.get("/logs", response_model=list[AuditRead], summary="Журнал действий")

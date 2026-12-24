@@ -115,6 +115,18 @@ class ContextService:
         )
         return results, len(hits)
 
+    async def access_controls(self, context_ids: Sequence[str]) -> dict[str, list[str]]:
+        """Права доступа записей по id — для наследования ограничений производными.
+
+        Нужен оркестрации: находка или решение не должны становиться доступнее
+        исходных данных, на которых они основаны.
+        """
+
+        records = await self._repo.get_many_by_ids(list(context_ids))
+        return {
+            context_id: list(record.access_control or []) for context_id, record in records.items()
+        }
+
     async def get(self, principal: Principal, context_id: str) -> ContextRecord:
         record = await self._repo.get_by_id(context_id)
         if record is None:

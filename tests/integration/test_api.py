@@ -379,6 +379,46 @@ class TestAuditApi:
         assert response.headers["content-type"].startswith("text/csv")
         assert "action" in response.text.splitlines()[0]
 
+    async def test_verify_reports_valid_chain(self, client: httpx.AsyncClient) -> None:
+        manager = await register(client, "Manager Agent", ["decision_making"], role="manager")
+        await client.post(
+            "/api/v1/context/publish",
+            headers=key(manager),
+            json={"content": "проверка hash-цепочки журнала"},
+        )
+
+        response = await client.get("/api/v1/audit/verify", headers=key(manager))
+        assert response.status_code == 200
+        report = response.json()
+        assert report["ok"] is True
+        assert report["checked"] >= 2
+        assert report["broken_at"] is None
+
+    async def test_tampered_entry_breaks_chain(self, client: httpx.AsyncClient, session) -> None:
+        from sqlalchemy import text
+
+        manager = await register(client, "Manager Agent", ["decision_making"], role="manager")
+        await client.post(
+            "/api/v1/context/publish",
+            headers=key(manager),
+            json={"content": "запись для подмены"},
+        )
+
+        await session.execute(
+            text("UPDATE audit_logs SET detail = :detail WHERE seq = 1"),
+            {"detail": '{"tampered": true}'},
+        )
+        await session.commit()
+
+        report = (await client.get("/api/v1/audit/verify", headers=key(manager))).json()
+        assert report["ok"] is False
+        assert report["broken_at"]
+        assert report["reason"]
+
+    async def test_worker_cannot_verify_audit_log(self, client: httpx.AsyncClient) -> None:
+        worker = await register(client, "Worker Agent", ["data_analysis"])
+        assert (await client.get("/api/v1/audit/verify", headers=key(worker))).status_code == 403
+
 
 class TestPermissionsApi:
     async def test_validate_reports_current_state(self, client: httpx.AsyncClient) -> None:

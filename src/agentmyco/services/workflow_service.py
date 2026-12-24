@@ -31,6 +31,12 @@ from agentmyco.schemas import ContextPublishRequest, ContextQueryRequest, TaskSu
 from agentmyco.services.audit_service import AuditService
 from agentmyco.services.context_service import ContextService
 from agentmyco.services.task_service import TaskService
+from agentmyco.services.tool_service import (
+    VERIFY_CAPABILITIES,
+    ToolResult,
+    WarehouseTools,
+    action_capability,
+)
 
 logger = logging.getLogger("agentmyco.ai.workflow")
 
@@ -58,6 +64,12 @@ class IncidentState(TypedDict, total=False):
     resolution: dict[str, Any] | None
     escalation: str
     trace: list[str]
+    # Права доступа исходного инцидента: производные записи наследуют их.
+    incident_access: list[str]
+    # Реальное действие исполнителя через инструмент и независимая проверка.
+    tool_call: dict[str, Any] | None
+    verification: dict[str, Any] | None
+    actor_id: str
     # Язык диагностических строк и плана (ru/en). Должен быть объявлен в схеме,
     # иначе LangGraph отбрасывает ключ при слиянии состояния.
     lang: str
@@ -72,6 +84,7 @@ class WorkflowDeps:
     investigators: tuple[Principal, ...]
     capabilities: dict[str, list[str]]
     llm: LLMClient | None = None
+    tools: WarehouseTools | None = None
 
 
 @dataclass(slots=True)
@@ -90,6 +103,8 @@ class WorkflowResult:
     escalation: str | None
     trace: list[str]
     engine: str
+    tool_call: dict[str, Any] | None = None
+    verification: dict[str, Any] | None = None
 
     @property
     def resolved(self) -> bool:
@@ -103,7 +118,9 @@ class _Nodes:
         self._deps = deps
         self._contexts = ContextService(deps.session)
         self._tasks = TaskService(deps.session)
+        self._audit = AuditService(deps.session)
         self._llm = deps.llm
+        self._tools = deps.tools or WarehouseTools()
 
     async def intake(self, state: IncidentState) -> dict[str, Any]:
         """Инцидент публикуется в общий контекст — с этого момента он виден всем."""
@@ -114,7 +131,7 @@ class _Nodes:
                 content=state["incident"],
                 category=state["category"],
                 priority=state["priority"],
-                access_control=["*"],
+                access_control=_incident_access(state),
             ),
         )
         return {
@@ -140,7 +157,7 @@ class _Nodes:
         for investigator in self._deps.investigators:
             hits, examined = await self._contexts.query(
                 investigator,
-                ContextQueryRequest(query=state["incident"], n_results=3),
+                ContextQueryRequest(query=state["incident"], n_results=5),
             )
             found: list[dict[str, Any]] = []
             for hit in hits:
@@ -160,6 +177,12 @@ class _Nodes:
                 )
             evidence.extend(found)
 
+            # Находка наследует ограничения доступа найденных источников:
+            # конфиденциальная улика не становится публичной через пересказ.
+            finding_access = await self._inherited_access(
+                [item["context_id"] for item in found], state
+            )
+
             # Находка возвращается в shared context: знание остаётся в сети,
             # а не в памяти одного расследователя.
             if state.get("lang") == "en":
@@ -176,7 +199,7 @@ class _Nodes:
                     content=note,
                     category="investigation",
                     priority=state.get("priority", "normal"),
-                    access_control=["*"],
+                    access_control=finding_access,
                 ),
             )
             trace.append(
@@ -328,11 +351,145 @@ class _Nodes:
             ),
         }
 
-    async def resolve(self, state: IncidentState) -> dict[str, Any]:
-        """Исполнитель стартует задачу и присылает результат; решение — в контекст."""
+    async def act(self, state: IncidentState) -> dict[str, Any]:
+        """Исполнитель выполняет реальное действие через инструмент.
+
+        Инструмент подбирается по компетенциям плана: для логистики это
+        перераспределение потока между хабами. Результат — фактическое изменение
+        состояния цифрового двойника (загрузка «до/после»), а не текст отчёта.
+        """
 
         assignees = state.get("assignees") or []
-        executor = self._executor_for(assignees)
+        plan = IncidentPlan.model_validate(state["plan"])
+        required = [action.capability for action in plan.actions if action.capability]
+        required.extend(plan.required_capabilities)
+        capability = action_capability(required)
+        if capability is None:
+            return {
+                "trace": _traced(
+                    state,
+                    _msg(
+                        state,
+                        "act: для плана нет инструмента — шаг пропущен",
+                        "act: no tool for the plan — step skipped",
+                    ),
+                )
+            }
+
+        actor = self._assignee_with(capability, assignees)
+        if actor is None:
+            return {
+                "trace": _traced(
+                    state,
+                    _msg(
+                        state,
+                        f"act: среди исполнителей нет компетенции {capability} — шаг пропущен",
+                        f"act: no assignee holds capability {capability} — step skipped",
+                    ),
+                )
+            }
+
+        task_id = state.get("task_id")
+        task = await self._tasks.get(task_id)
+        if task.status == "routed":
+            await self._tasks.start(actor, task_id)
+
+        result = self._tools.reallocate_load()
+        await self._audit.record(
+            action="tool.call",
+            agent_id=actor.agent_id,
+            resource_type="tool",
+            resource_id=result.tool,
+            outcome="success" if result.ok else "failed",
+            detail={**result.arguments, "ok": result.ok, "detail": result.detail},
+        )
+        before = result.detail.get("before", {})
+        after = result.detail.get("after", {})
+        args_text = _tool_args_text(result)
+        return {
+            "actor_id": actor.agent_id,
+            "tool_call": {**result.to_dict(), "by": actor.agent_id, "by_name": actor.name},
+            "trace": _traced(
+                state,
+                _msg(
+                    state,
+                    f"act: {actor.name} вызвал инструмент {result.tool}({args_text}): "
+                    f"{_hubs_text(before)} -> {_hubs_text(after)}",
+                    f"act: {actor.name} called tool {result.tool}({args_text}): "
+                    f"{_hubs_text(before)} -> {_hubs_text(after)}",
+                ),
+            ),
+        }
+
+    async def verify(self, state: IncidentState) -> dict[str, Any]:
+        """Независимая проверка результата действия — другим агентом, если есть."""
+
+        tool_call = state.get("tool_call")
+        if not tool_call:
+            return {
+                "trace": _traced(
+                    state,
+                    _msg(
+                        state,
+                        "verify: проверять нечего — инструмент не вызывался",
+                        "verify: nothing to verify — no tool was called",
+                    ),
+                )
+            }
+
+        assignees = state.get("assignees") or []
+        actor_id = state.get("actor_id", "")
+        verifier = self._verifier_for(actor_id, assignees)
+        independent = verifier is not None and verifier.agent_id != actor_id
+
+        result = self._tools.verify_capacity()
+        await self._audit.record(
+            action="tool.verify",
+            agent_id=verifier.agent_id if verifier else self._deps.reporter.agent_id,
+            resource_type="tool",
+            resource_id=result.tool,
+            outcome="success" if result.ok else "failed",
+            detail={"ok": result.ok, "detail": result.detail, "independent": independent},
+        )
+        who = verifier.name if verifier else _msg(state, "платформа", "platform")
+        hubs = result.detail.get("hubs", {})
+        status = "ok" if result.ok else "FAILED"
+        verification = {
+            **result.to_dict(),
+            "by": verifier.agent_id if verifier else "platform",
+            "by_name": verifier.name if verifier else "platform",
+            "independent": independent,
+        }
+        update: dict[str, Any] = {
+            "verification": verification,
+            "trace": _traced(
+                state,
+                _msg(
+                    state,
+                    f"verify: {who} проверил {result.tool} — {status} "
+                    f"({_hubs_text(hubs)}, лимит {result.detail.get('limit', 100)}%)",
+                    f"verify: {who} checked {result.tool} — {status} "
+                    f"({_hubs_text(hubs)}, limit {result.detail.get('limit', 100)}%)",
+                ),
+            ),
+        }
+        if not result.ok:
+            update["escalation"] = _msg(
+                state,
+                "действие не прошло проверку: перегруженные хабы "
+                f"{result.detail.get('overloaded')}",
+                f"action failed verification: overloaded hubs {result.detail.get('overloaded')}",
+            )
+        return update
+
+    async def resolve(self, state: IncidentState) -> dict[str, Any]:
+        """Исполнитель закрывает задачу после проверки; решение — в контекст."""
+
+        assignees = state.get("assignees") or []
+        actor_id = state.get("actor_id")
+        executor = self._principal_by_id(actor_id) if actor_id else None
+        if executor is None:
+            executor = self._executor_for(assignees)
         if executor is None:
             return {
                 "escalation": _msg(
@@ -354,20 +511,50 @@ class _Nodes:
 
         plan = IncidentPlan.model_validate(state["plan"])
         task_id = state.get("task_id")
-        await self._tasks.start(executor, task_id)
-        finished = await self._tasks.submit_result(
-            executor,
-            task_id,
-            "completed",
-            {
-                "severity": plan.severity,
-                "root_cause": plan.root_cause,
-                "actions": [action.model_dump(mode="json") for action in plan.actions],
-                "hypotheses": plan.hypotheses,
-            },
-        )
+        task = await self._tasks.get(task_id)
+        if task.status == "routed":
+            await self._tasks.start(executor, task_id)
+
+        tool_call = state.get("tool_call")
+        verification = state.get("verification") or {}
+        payload = {
+            "severity": plan.severity,
+            "root_cause": plan.root_cause,
+            "actions": [action.model_dump(mode="json") for action in plan.actions],
+            "hypotheses": plan.hypotheses,
+            "tool_call": tool_call,
+            "verification": verification or None,
+        }
+
+        if verification and not verification.get("ok"):
+            # Действие не подтверждено проверкой: задачу не закрываем как успех.
+            finished = await self._tasks.submit_result(executor, task_id, "failed", payload)
+            return {
+                "resolution": None,
+                "escalation": _msg(
+                    state,
+                    f"задача {task_id} не прошла проверку результата",
+                    f"task {task_id} failed result verification",
+                ),
+                "trace": _traced(
+                    state,
+                    _msg(
+                        state,
+                        f"resolve: {executor.name} закрыл задачу {finished.id} (failed)",
+                        f"resolve: {executor.name} closed task {finished.id} (failed)",
+                    ),
+                ),
+            }
+
+        finished = await self._tasks.submit_result(executor, task_id, "completed", payload)
 
         # Решение публикуется, чтобы следующий инцидент стартовал уже с этим знанием.
+        # Права наследуются от инцидента и всех улик: решение не может быть
+        # доступнее данных, на которых оно основано.
+        evidence = state.get("evidence", [])
+        source_ids = [state.get("incident_id", "")]
+        source_ids.extend(str(item.get("context_id")) for item in evidence)
+        resolution_access = await self._inherited_access(source_ids, state)
         actions_text = "; ".join(action.title for action in plan.actions[:3])
         await self._contexts.publish(
             executor,
@@ -381,7 +568,7 @@ class _Nodes:
                 ),
                 category="resolution",
                 priority=state.get("priority", "normal"),
-                access_control=["*"],
+                access_control=resolution_access,
             ),
         )
         return {
@@ -406,7 +593,7 @@ class _Nodes:
                 content=_msg(state, f"ЭСКАЛАЦИЯ: {reason}", f"ESCALATION: {reason}"),
                 category="escalation",
                 priority=state.get("priority", "critical"),
-                access_control=["*"],
+                access_control=_incident_access(state),
             ),
         )
         return {"trace": _traced(state, f"escalate: {reason}")}
@@ -418,8 +605,101 @@ class _Nodes:
                 return known[agent_id]
         return None
 
+    def _principal_by_id(self, agent_id: str) -> Principal | None:
+        for principal in self._known_principals():
+            if principal.agent_id == agent_id:
+                return principal
+        return None
+
+    def _assignee_with(self, capability: str, assignees: Sequence[str]) -> Principal | None:
+        for agent_id in assignees:
+            principal = self._principal_by_id(agent_id)
+            if principal is None:
+                continue
+            if capability in self._deps.capabilities.get(agent_id, []):
+                return principal
+        return None
+
+    def _assignee_with_any(
+        self, capabilities: Sequence[str], assignees: Sequence[str]
+    ) -> Principal | None:
+        wanted = set(capabilities)
+        for agent_id in assignees:
+            principal = self._principal_by_id(agent_id)
+            if principal is None:
+                continue
+            if wanted & set(self._deps.capabilities.get(agent_id, [])):
+                return principal
+        return None
+
+    def _verifier_for(self, actor_id: str, assignees: Sequence[str]) -> Principal | None:
+        """Независимый проверяющий: назначенный аналитик, иначе любой агент реестра.
+
+        Проверка не должна зависеть от того, попал ли аналитик в маршрут: если
+        среди назначенных его нет, берём зарегистрированного агента с
+        компетенциями анализа. Так «второе мнение» есть всегда, пока в реестре
+        есть хоть один аналитик.
+        """
+
+        assigned = self._assignee_with_any(VERIFY_CAPABILITIES, assignees)
+        if assigned is not None and assigned.agent_id != actor_id:
+            return assigned
+        wanted = set(VERIFY_CAPABILITIES)
+        for principal in self._known_principals():
+            if principal.agent_id == actor_id:
+                continue
+            if wanted & set(self._deps.capabilities.get(principal.agent_id, [])):
+                return principal
+        return None
+
+    async def _inherited_access(
+        self, context_ids: Sequence[str], state: IncidentState
+    ) -> list[str]:
+        """Пересечение прав источников; пустой набор источников — права инцидента."""
+
+        ids = [context_id for context_id in context_ids if context_id]
+        controls = await self._contexts.access_controls(ids) if ids else {}
+        if not controls:
+            return _incident_access(state)
+        return _intersect_access(*controls.values())
+
     def _known_principals(self) -> tuple[Principal, ...]:
         return (*self._deps.investigators, self._deps.reporter)
+
+
+def _incident_access(state: IncidentState) -> list[str]:
+    return list(state.get("incident_access") or ["*"])
+
+
+def _intersect_access(*controls: Sequence[str]) -> list[str]:
+    """Пересечение прав доступа: производная запись не доступнее источников.
+
+    ``"*"`` — публичный доступ; пересечение ``["*"]`` и ``X`` даёт ``X``.
+    Семантика ``role:<роль>`` сужается до литералов, общих для всех источников:
+    это может только сузить доступ, но никогда не расширить его.
+    """
+
+    result: set[str] | None = None
+    for control in controls:
+        items = set(control or [])
+        if result is None or "*" in result:
+            result = items
+        elif "*" in items:
+            continue
+        else:
+            result &= items
+    return sorted(result) if result else []
+
+
+def _hubs_text(hubs: dict[str, Any]) -> str:
+    return ", ".join(f"{name} {load}%" for name, load in hubs.items())
+
+
+def _tool_args_text(result: ToolResult) -> str:
+    source = result.arguments.get("source", "?")
+    target = result.arguments.get("target", "?")
+    share = result.arguments.get("share", 0)
+    return f"{source} -> {target}, {int(round(float(share) * 100))}%"
 
 
 def _context_refs(state: IncidentState) -> list[str]:
@@ -445,6 +725,8 @@ def _build_graph(nodes: _Nodes) -> Any:
     graph.add_node("investigate", nodes.investigate)
     graph.add_node("plan", nodes.plan)
     graph.add_node("route", nodes.route)
+    graph.add_node("act", nodes.act)
+    graph.add_node("verify", nodes.verify)
     graph.add_node("resolve", nodes.resolve)
     graph.add_node("escalate", nodes.escalate)
 
@@ -454,10 +736,16 @@ def _build_graph(nodes: _Nodes) -> Any:
     graph.add_edge("plan", "route")
     graph.add_conditional_edges(
         "route",
-        lambda state: "escalate" if state.get("escalation") else "resolve",
-        {"resolve": "resolve", "escalate": "escalate"},
+        lambda state: "escalate" if state.get("escalation") else "act",
+        {"act": "act", "escalate": "escalate"},
     )
-    graph.add_edge("resolve", END)
+    graph.add_edge("act", "verify")
+    graph.add_edge("verify", "resolve")
+    graph.add_conditional_edges(
+        "resolve",
+        lambda state: "escalate" if state.get("escalation") else END,
+        {"escalate": "escalate", END: END},
+    )
     graph.add_edge("escalate", END)
     return graph.compile()
 
@@ -468,8 +756,13 @@ async def _run_sequential(initial: IncidentState, nodes: _Nodes) -> IncidentStat
     state: dict[str, Any] = dict(initial)
     for step in ("intake", "investigate", "plan", "route"):
         state.update(await getattr(nodes, step)(state))
-    branch = "escalate" if state.get("escalation") else "resolve"
-    state.update(await getattr(nodes, branch)(state))
+    if state.get("escalation"):
+        state.update(await nodes.escalate(state))
+        return state  # type: ignore[return-value]
+    for step in ("act", "verify", "resolve"):
+        state.update(await getattr(nodes, step)(state))
+    if state.get("escalation"):
+        state.update(await nodes.escalate(state))
     return state  # type: ignore[return-value]
 
 
@@ -483,6 +776,8 @@ async def run_incident_workflow(
     category: str = "incident",
     llm: LLMClient | None = None,
     lang: str = "ru",
+    access_control: Sequence[str] | None = None,
+    tools: WarehouseTools | None = None,
 ) -> WorkflowResult:
     """Прогоняет контур «инцидент → расследование → решение».
 
@@ -503,6 +798,7 @@ async def run_incident_workflow(
             investigators=tuple(investigators),
             capabilities=capabilities,
             llm=llm,
+            tools=tools,
         )
     )
 
@@ -515,6 +811,7 @@ async def run_incident_workflow(
         "plan_meta": {},
         "assignees": [],
         "trace": [],
+        "incident_access": list(access_control) if access_control is not None else ["*"],
         "lang": lang,
     }
 
@@ -546,6 +843,8 @@ async def run_incident_workflow(
             "assignees": state.get("assignees", []),
             "evidence_count": len(state.get("evidence", [])),
             "escalation": escalation,
+            "tool": (state.get("tool_call") or {}).get("tool"),
+            "verified": (state.get("verification") or {}).get("ok"),
         },
     )
 
@@ -562,4 +861,6 @@ async def run_incident_workflow(
         escalation=escalation,
         trace=list(state.get("trace", [])),
         engine=engine,
+        tool_call=state.get("tool_call"),
+        verification=state.get("verification"),
     )

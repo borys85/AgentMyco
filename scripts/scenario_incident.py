@@ -57,6 +57,7 @@ from agentmyco.services.agent_service import AgentService  # noqa: E402
 from agentmyco.services.audit_service import AuditService  # noqa: E402
 from agentmyco.services.context_service import ContextService  # noqa: E402
 from agentmyco.services.permission_service import PermissionService  # noqa: E402
+from agentmyco.services.tool_service import WarehouseTools  # noqa: E402
 from agentmyco.services.workflow_service import (  # noqa: E402
     LANGGRAPH_AVAILABLE,
     WorkflowResult,
@@ -100,6 +101,8 @@ T = {
         "assignee": "исполнитель",
         "escalation": "ЭСКАЛАЦИЯ",
         "resolution": "решение",
+        "tool_call": "действие",
+        "verification": "проверка",
         "plan_not_built": "План не построен",
         "scenario_done": "Сценарий выполнен. Данные: scenario_incident.db",
         "sequential_engine": "последовательный движок",
@@ -138,6 +141,8 @@ T = {
         "assignee": "assignee",
         "escalation": "ESCALATION",
         "resolution": "resolution",
+        "tool_call": "action",
+        "verification": "verification",
         "plan_not_built": "Plan not built",
         "scenario_done": "Scenario completed. Data: scenario_incident.db",
         "sequential_engine": "sequential engine",
@@ -285,7 +290,32 @@ def print_workflow_result(result: WorkflowResult) -> None:
     if result.resolution:
         print(f"  {t('resolution')}:")
         for key, value in result.resolution.items():
+            if key in {"tool_call", "verification"}:
+                continue
             print(f"    {key}: {value}")
+    if result.tool_call:
+        call = result.tool_call
+        args = call.get("arguments", {})
+        before = call.get("detail", {}).get("before", {})
+        after = call.get("detail", {}).get("after", {})
+        share = int(round(float(args.get("share", 0)) * 100))
+        print(
+            f"  {t('tool_call'):<20}: {call.get('by_name')} -> {call.get('tool')} "
+            f"{args.get('source')} -> {args.get('target')} {share}%: "
+            f"{_hubs_text(before)} -> {_hubs_text(after)}"
+        )
+    if result.verification:
+        check = result.verification
+        hubs = check.get("detail", {}).get("hubs", {})
+        status = "ok" if check.get("ok") else "FAILED"
+        print(
+            f"  {t('verification'):<20}: {check.get('by_name')} -> {check.get('tool')} "
+            f"{status} ({_hubs_text(hubs)})"
+        )
+
+
+def _hubs_text(hubs: dict) -> str:
+    return ", ".join(f"{name} {load}%" for name, load in hubs.items())
 
 
 async def main() -> None:
@@ -390,6 +420,9 @@ async def main() -> None:
                 print(f"    distance={hit['distance']:.3f}  {hit['content'][:64]}...")
 
             step(t("step5"))
+            # Цифровой двойник сети хабов общий на оба инцидента: эффект первого
+            # действия виден во втором (состояние «до/после» не сбрасывается).
+            network = WarehouseTools()
             incident_text = INCIDENTS[LANG]
             print(f"  {t('incident_text')}: {incident_text[:96]}...")
             first = await run_incident_workflow(
@@ -400,6 +433,7 @@ async def main() -> None:
                 priority="critical",
                 category="customer_complaints",
                 lang=LANG,
+                tools=network,
             )
             print_workflow_result(first)
 
@@ -412,6 +446,7 @@ async def main() -> None:
                 priority="high",
                 category="customer_complaints",
                 lang=LANG,
+                tools=network,
             )
             print_workflow_result(repeated)
 

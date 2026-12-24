@@ -185,6 +185,9 @@ class PermissionsRead(BaseModel):
 
 class AuditRead(ORMModel):
     id: str
+    seq: int | None = None
+    prev_hash: str | None = None
+    hash: str | None = None
     agent_id: str | None = None
     action: str
     resource_type: str | None = None
@@ -192,6 +195,15 @@ class AuditRead(ORMModel):
     outcome: str
     detail: dict[str, Any]
     created_at: datetime
+
+
+class AuditVerifyResponse(BaseModel):
+    """Результат проверки hash-цепочки журнала."""
+
+    ok: bool
+    checked: int
+    broken_at: str | None = None
+    reason: str | None = None
 
 
 class AuditSearchRequest(BaseModel):

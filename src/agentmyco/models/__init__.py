@@ -6,7 +6,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Index, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from agentmyco.core.database import Base, utcnow
@@ -85,11 +85,20 @@ class Task(Base):
 
 
 class AuditLog(Base):
-    """Append-only журнал действий. Обновления и удаления не предусмотрены."""
+    """Append-only журнал действий с hash-цепочкой (tamper-evident).
+
+    Каждая запись хранит свой порядковый номер ``seq``, хеш предыдущей записи
+    ``prev_hash`` и собственный ``hash`` (SHA-256 канонического JSON). Подмена
+    или удаление любой записи ломает цепочку — это проверяет ``audit verify``.
+    Обновления и удаления на уровне приложения не предусмотрены.
+    """
 
     __tablename__ = "audit_logs"
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    seq: Mapped[int | None] = mapped_column(Integer, index=True)
+    prev_hash: Mapped[str | None] = mapped_column(String(64))
+    hash: Mapped[str | None] = mapped_column(String(64))
     agent_id: Mapped[str | None] = mapped_column(String(64), index=True)
     action: Mapped[str] = mapped_column(String(64), index=True)
     resource_type: Mapped[str | None] = mapped_column(String(32))
