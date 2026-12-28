@@ -64,7 +64,7 @@ W, H, FPS = 1920, 1080, 30
 # Список сегментов (порядок, длительности, цифры, текст карточек) вынесен в
 # shots.py — общий для RU и EN сборок. Видеоряд одинаков, различается только
 # текст титульной/финальной карточки (задаётся параметром language).
-from shots import build_shots  # noqa: E402
+from shots import build_demo_shots, build_shots  # noqa: E402
 
 
 def run(cmd: list[str], cwd: Path | None = None) -> None:
@@ -268,6 +268,11 @@ def mix_voice(video: Path, voice: Path, out: Path, af: str | None = None) -> Non
 def main() -> None:
     ap = argparse.ArgumentParser(description="Сборка демо-видео AgentMyco")
     ap.add_argument("--lang", choices=["ru", "en"], default="ru", help="язык карточек и подписей")
+    ap.add_argument(
+        "--demo",
+        action="store_true",
+        help="короткая демо-раскладка ≤ 2 мин (без голоса, real-time) для чемпионата",
+    )
     ap.add_argument("--voice", help="путь к закадровому голосу (wav/mp3), подмешивается поверх")
     ap.add_argument(
         "--out", default=None, help="итоговый файл (по умолчанию video-<lang>-draft.mp4)"
@@ -275,8 +280,9 @@ def main() -> None:
     ap.add_argument("--keep-tmp", action="store_true", help="не удалять промежуточные сегменты")
     args = ap.parse_args()
 
-    shots = build_shots(args.lang)
-    out_path = Path(args.out) if args.out else ROOT / f"video-{args.lang}-draft.mp4"
+    shots = build_demo_shots(args.lang) if args.demo else build_shots(args.lang)
+    suffix = "demo-" if args.demo else ""
+    out_path = Path(args.out) if args.out else ROOT / f"video-{suffix}{args.lang}-draft.mp4"
 
     tmp = ROOT / "_build_tmp"
     if tmp.exists():

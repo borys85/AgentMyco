@@ -126,6 +126,84 @@ def build_shots(language: str) -> list[dict]:
     ]
 
 
+def build_demo_shots(language: str) -> list[dict]:
+    """Короткая демо-раскладка ≤ 2 минут для чемпионата (демо-видео до 2 мин).
+
+    В отличие от полной сборки (build_shots), здесь нет замедления: дубли идут
+    в реальной скорости, чтобы ролик уложился в лимит. Закадрового голоса нет —
+    только плашки с цифрами; полный ролик со звуком остаётся питч-видео.
+    Тайм-коды эксперта: 0:00 вступление, 0:20 демо, 0:55 ключевой момент, 1:35 итог.
+    """
+    en = language == "en"
+    title_lines = TITLE_LINES[language]
+    closing_lines = CLOSING_LINES[language]
+    return [
+        {"type": "card", "dur": 5, "lines": title_lines},
+        {
+            "type": "take",
+            "file": "01-incident-en" if en else "01-incident-take5",
+            "start": 0,
+            "end": 15,
+            "speed": 1.0,
+            "captions": [
+                {
+                    "text": "2h  ->  25 min" if en else "2 ч  ->  25 мин",
+                    "at": 4,
+                    "dur": 6,
+                }
+            ],
+        },
+        {
+            "type": "take",
+            "file": "03-context-search-en" if en else "03-context-search-take6",
+            "start": 0,
+            "end": 15,
+            "speed": 1.0,
+            "captions": [{"text": "recall@3 = 0.83", "at": 4, "dur": 6}],
+        },
+        {
+            "type": "take",
+            # Ядро демо: живой прогон сценария (real-time, без замедления).
+            "file": "04-terminal-en-ollama-take4" if en else "04-terminal-ollama-take10",
+            "start": 0,
+            "end": 60 if en else 68,
+            "speed": 1.0,
+            "captions": [
+                {
+                    "text": "plan source: llm" if en else "источник плана: llm",
+                    "at": 6,
+                    "dur": 7,
+                },
+                {
+                    "text": "score 0.88  ·  Ops + Support + Analytics",
+                    "at": 22,
+                    "dur": 8,
+                },
+                {
+                    "text": "act: MSK-4 118 -> 70.8" if en else "act: MSK-4 118 -> 70.8",
+                    "at": 38,
+                    "dur": 8,
+                },
+            ],
+        },
+        {
+            "type": "take",
+            "file": "06-audit-en" if en else "06-audit-take3",
+            "start": 0,
+            "end": 12,
+            "speed": 1.0,
+            "captions": [
+                {
+                    "text": "tamper-evident audit" if en else "tamper-evident аудит",
+                    "at": 3,
+                    "dur": 6,
+                }
+            ],
+        },
+        {"type": "card", "dur": 5, "lines": closing_lines},
+    ]
+
+
 # Текст карточек: (строка, размер шрифта, цвет). Крупная первая строка — заголовок.
 TITLE_LINES = {
     "ru": [

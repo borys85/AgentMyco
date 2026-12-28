@@ -1,29 +1,29 @@
 {
-  "title": "AgentMyco — the operating system for your AI agent fleet",
+  "title": "AgentMyco — incident response coordination across AI agents",
   "author": "Borys Kravchenko · AgentMyco · Create AI Agent Championship 2026",
   "theme": "dark",
   "ratio": "16:9",
   "slides": [
     {
-      "title": "AgentMyco",
+      "title": "AgentMyco coordinates incident response across AI agents and records how each decision was made",
       "bullets": [
-        "The operating system for your AI agent fleet",
-        "Shared memory · capability routing · RBAC · audit",
+        "The operating system for your AI agent fleet: shared memory, routing, RBAC, tamper-evident audit",
+        "Demo: the TechStore incident closed in 25 minutes instead of ~2 hours of manual coordination",
         "Create AI Agent Championship · Best Business AI Agent · 2026"
       ],
       "image": "assets/deck-art-01.jpeg",
-      "notes": "I am not building another agent. I am building the network that connects all agents in a company — the way mycelium connects trees in a forest: each has its own experience, but resources and signals are shared."
+      "notes": "I am not building another agent. I am building the network that connects all agents in a company — the way mycelium connects trees in a forest: each has its own experience, but resources and signals are shared. Every step is recorded, and tampering is detectable."
     },
     {
-      "title": "Agents are isolated — the company pays in time",
+      "title": "Agents are isolated — the company pays in time and money",
       "bullets": [
         "Every agent collects its own data from scratch — duplicated effort",
         "Agents don't know about each other: no shared memory, no exchange of findings",
-        "Coordination is manual: chats, emails, meetings",
-        "One incident: ~2 hours of coordination and up to ~$10K in losses"
+        "Coordination is manual: chats, emails, meetings — ~2 hours just to connect the agents",
+        "One incident: up to ~$10K in losses on cancellations and compensations (TechStore training scenario)"
       ],
       "image": "assets/deck-art-02.png",
-      "notes": "47 delivery complaints in one hour. Support sees the problem, Analytics doesn't know, Logistics is unaware. While people connect them manually, hours pass — and the company loses money on cancellations and compensations."
+      "notes": "47 delivery complaints in one hour. Support sees the problem, Analytics doesn't know, Logistics is unaware. While people connect them manually, hours pass. The ~2 hours is coordination time (connecting the agents), not incident response time — the two are often confused. The loss figure is an estimate from the training scenario, not a production measurement."
     },
     {
       "title": "The agent fleet is growing — connectivity isn't",
@@ -34,6 +34,17 @@
         "Without RBAC and audit, agents can't be trusted with critical processes"
       ],
       "notes": "The agent market grows faster than the coordination infrastructure. The winner is not the company with the most agents, but the one whose agents work as a network."
+    },
+    {
+      "title": "Demo: TechStore incident, 10:00 → 10:25",
+      "bullets": [
+        "Support publishes a critical incident into the shared context",
+        "Investigators find evidence by meaning and return findings to the network",
+        "The LLM builds the plan; the router assigns Ops — the agent responsible for restoring logistics",
+        "Ops reallocates flow through a tool; a second agent verifies the result"
+      ],
+      "image": "screenshots/03-terminal.png",
+      "notes": "The screenshot is a live run of python scripts/scenario_incident.py (the ≤2 min demo in the video). Without Ollama the plan is built by the stub, so the demo works on any judge's laptop. With a live model the plan is written by qwen2.5-coder:7b. Ops Agent is the executor responsible for service recovery; Analytics is the independent verifier."
     },
     {
       "title": "AgentMyco — the mycelium for your agents",
@@ -51,22 +62,22 @@
       "bullets": [
         "1. An agent publishes an event to Shared Context",
         "2. Others find it through semantic search",
-        "3. A task is defined by capabilities — the router assembles a matching team",
-        "4. The executor acts through a tool; a second agent verifies the result",
-        "5. The resolution stays in memory, every step goes to the audit trail"
+        "3. Selection point: the router assembles a team by capabilities (greedy set cover)",
+        "4. The executor acts through a tool; no tool → a recommendation, not 'completed'",
+        "5. A second agent verifies the result; resolution and every step go to memory and audit log"
       ],
-      "notes": "Everything goes through one API. The demo starts with a single command and no external services — SQLite and an in-memory vector store. For production the same settings switch to Postgres, Chroma and Ollama."
+      "notes": "Everything goes through one API. The demo starts with a single command and no external services — SQLite and an in-memory vector store. For production the same settings switch to Postgres, Chroma and Ollama. Tool refusal is visible: status recommended, a recommendation for the operator is published to context."
     },
     {
-      "title": "TechStore incident: 10:00 → 10:25",
+      "title": "Coordination economics: five modes of one incident",
       "bullets": [
-        "Support publishes a critical incident into the shared context",
-        "Investigators find evidence by meaning and return findings to the network",
-        "The LLM builds the plan: severity, root cause, capabilities",
-        "The router assigns Ops, Analytics and Support: Ops reallocates flow, Analytics verifies"
+        "A. Manual: ~2 h coordination, up to ~$10K in losses, experience is not retained",
+        "B. Single agent: no coordination, but no specialization and no shared memory",
+        "C. Multiple agents via API: coordination exists, but no RBAC, audit or routing",
+        "D. AgentMyco: ~25 min, ~$10K saved, audit and access inheritance (estimate)",
+        "E. Repeat case: the network already knows the resolution — the next incident is faster"
       ],
-      "image": "screenshots/03-terminal.png",
-      "notes": "The screenshot above is a live run of python scripts/scenario_incident.py. Without Ollama the plan is built by the stub, so the demo works on any judge's laptop. With a live model the plan is written by qwen2.5-coder:7b."
+      "notes": "This is the effect of coordination itself: mode D wins not because 'the agent is smarter' but because of shared memory, routing and audit. The numbers are pitch-model estimates for the training scenario; they can be recalculated for a specific company. Mode E is the key argument: every incident makes the next one faster."
     },
     {
       "title": "The network accumulates experience",
@@ -79,59 +90,59 @@
       "notes": "This is the core effect of the network: every incident makes the next one faster. The agent is gone — the knowledge stays. You can switch vendors, but not the accumulated context."
     },
     {
-      "title": "An LLM failure doesn't break the loop",
+      "title": "An LLM failure doesn't break the loop — and doesn't widen authority",
       "bullets": [
-        "Mandatory mock fallback: the plan is built even without the model",
-        "The substitution is visible: degraded=True and the reason in the audit log",
-        "Journal is append-only: records are only added, GET /audit/verify detects tampering",
+        "Mandatory mock fallback: the plan is built even without the model, substitution is visible (degraded=True)",
+        "Boundaries on failure: the model only diagnoses; traffic changes require operator confirmation",
+        "Journal is append-only: records are only added, GET /audit/verify detects tampering (tamper-evident)",
         "Local-first: Ollama and embeddings stay inside the perimeter — no data leaves",
-        "256 automated tests, including acceptance with Ollama switched off"
+        "256 automated tests: 253 passed, 3 skipped (model tests need network/Ollama)"
       ],
-      "notes": "The LLM is deliberately kept out of the search and routing path. The model only affects the plan — and its failure cannot assign an unsuitable executor. This is an architectural constraint, not a wish."
+      "notes": "The LLM is deliberately kept out of the search and routing path. The model only affects the plan — and its failure cannot assign an unsuitable executor. On model failure the agent collects diagnostics but does not change traffic without operator confirmation. Journal: append-only at the application level, integrity confirmed by a hash chain and GET /audit/verify — tamper-evident, not absolute immutability."
     },
     {
       "title": "Numbers you can verify",
       "bullets": [
-        "2 hours → 25 minutes: incident response time",
-        "~$10K saved per incident (estimate)",
-        "~$250K–$350K per year at 2–3 incidents a month (estimate)",
-        "recall@3 = 0.83 with multilingual embeddings",
-        "256 tests: 253 passed, 3 skipped",
+        "Response time: 25 min (AgentMyco) vs ~2 h of manual coordination — different metrics",
+        "~$10K saved per incident; ~$250K–$350K per year at 2–3 incidents (estimate, training scenario)",
+        "recall@3 = 0.83: 12 documents, 12 paraphrased queries, multilingual model",
+        "256 tests: 253 passed, 3 skipped — model tests need internet/Ollama",
         "Load test: search p50 172 ms, zero errors at 10 clients",
         "At 2,000 records: 459 ms on ChromaDB vs 798 ms in memory"
       ],
-      "notes": "The savings are pitch-model assumptions; they can be recalculated for a specific company. Everything technical is measured: measure_retrieval.py reproduces the search numbers, scripts/load_test.py reproduces the load numbers (reports in docs/benchmarks), pytest reproduces the tests."
+      "notes": "The distinction: ~2 hours is manual coordination time (connecting agents), 25 minutes is the platform's incident response time. recall@3 is measured by scripts/measure_retrieval.py on a fixed sample (12 docs / 12 queries) — a regression baseline, not a full evaluation. Everything technical is reproducible: measure_retrieval.py, scripts/load_test.py (docs/benchmarks), pytest."
     },
     {
-      "title": "Enterprise infrastructure, not another SaaS",
+      "title": "Competitors and positioning",
       "bullets": [
-        "Where data is critical: banking, retail, public sector, industry",
-        "Local-first deployment is an advantage, not a limitation",
-        "Model: platform + implementation + support",
-        "Entry point: one incident scenario, then scale to the whole agent fleet"
+        "Qdrant, Redis Agent Memory, Zep — agent memory, but not fleet coordination or RBAC audit",
+        "IBM watsonx Orchestrate — enterprise orchestration, but not agent-native or local-first",
+        "PagerDuty — incident management for humans, not AI agent coordination",
+        "AWS AgentCore — cloud environment, vendor lock-in; AgentMyco — a portable perimeter",
+        "Our niche: coordination of a heterogeneous agent fleet with audit and access inheritance"
       ],
-      "notes": "The product is infrastructure for all agents in a company, not another agent. We start with one process — an incident — and grow with the fleet. A bank doesn't need to send data to the cloud: the perimeter stays in-house."
+      "notes": "We don't compete with agent memory (Qdrant/Redis/Zep) — we are the coordination layer on top. We don't compete with cloud environments (AWS) — we are local-first. PagerDuty solves the problem for humans, we solve it for agents. Differentiation: capability routing + tamper-evident audit + access inheritance."
     },
     {
-      "title": "What already works",
+      "title": "Who we sell to and how we make money",
       "bullets": [
-        "Working prototype: API, dashboard, Docker, 3 demo scenarios",
+        "First segment: UAE integrators — they deploy agents for clients and need a coordination layer",
+        "Model: platform + implementation + support (subscription per agent fleet)",
+        "Entry point: one incident scenario, then scale to the whole fleet",
+        "Where data is critical: banking, retail, public sector, industry — local-first"
+      ],
+      "notes": "Business canvas: the first segment is UAE integrators (they serve several clients with agent fleets and lack a common coordination layer). Next — enterprises with a local-first requirement. Monetization: platform + implementation + support."
+    },
+    {
+      "title": "What already works and the next step",
+      "bullets": [
+        "Working prototype: API, dashboard, Docker, 3 demo scenarios, 256 tests",
         "Shared Context, Router, RBAC, Audit, Event Bus, metrics and rate limiting",
-        "Open code and 256 tests: the project can be verified, not just watched",
-        "Next: Postgres and pilots with 1–2 companies"
+        "Open code: the project can be verified by running the repository, not just watched",
+        "Looking for a pilot with 1–2 companies: one process, one incident · bk.kravchenko@yandex.ru"
       ],
       "image": "screenshots/01-incident.png",
-      "notes": "The screenshot above is the dashboard Incident screen on live data. These are not slides: every number can be verified by running the repository. At the MVP stage, depth of engineering is our main argument."
-    },
-    {
-      "title": "Founder and next step",
-      "bullets": [
-        "Borys Kravchenko — solo founder: architecture, backend, AI/ML, frontend, DevOps",
-        "Full cycle in one person: from DB migrations to dashboard and Docker",
-        "Looking for a pilot with 1–2 companies: one process, one incident",
-        "Contact: bk.kravchenko@yandex.ru"
-      ],
-      "notes": "The project is built solo — a deliberate choice at the MVP stage: speed, depth, and full accountability for quality. After the pilot — first engineering hires for implementation."
+      "notes": "The screenshot is the dashboard Incident screen on live data. The project is built solo — a deliberate choice at the MVP stage. After the pilot — first engineering hires. The Supervisor hypothesis (conflict of two valid actions) is moved to experiments after demand validation; no feature expansion before validation."
     }
   ]
 }

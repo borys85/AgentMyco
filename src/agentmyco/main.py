@@ -44,10 +44,40 @@ async def lifespan(app: FastAPI):
         get_embedder().describe(),
     )
     await init_db()
+    await auto_seed_on_startup()
     await rebuild_index_on_startup()
     yield
     await dispose_engine()
     logger.info("AgentMyco остановлен")
+
+
+async def auto_seed_on_startup() -> None:
+    """Наполняет пустую БД демо-данными при ``AUTO_SEED=1`` (стенд жюри).
+
+    Сейд идемпотентен: если демо-агенты уже есть, наполнение пропускается. Нужно
+    для PaaS с эфимерной БД (Render free tier), чтобы стенд открывался уже
+    наполненным. Ошибки не валят сервер: логируем и продолжаем на пустой БД.
+    """
+
+    if not settings.auto_seed:
+        return
+
+    from agentmyco.seed import seed
+
+    try:
+        stats = await seed(contexts=settings.auto_seed_contexts)
+        if stats.skipped:
+            logger.info("Автосейд: демо-данные уже есть — пропущено")
+        else:
+            logger.info(
+                "Автосейд: загружено за %.1f с — агентов=%d, контекст=%d, задач=%d",
+                stats.elapsed,
+                stats.agents,
+                stats.contexts,
+                stats.tasks,
+            )
+    except Exception as error:  # noqa: BLE001 — автосейд не должен ронять стенд
+        logger.error("Автосейд не выполнен: %s", error)
 
 
 async def rebuild_index_on_startup() -> None:

@@ -1,0 +1,37 @@
+# Blueprint деплоя стенда AgentMyco для жюри чемпионата (Render free tier).
+# One-click: Render -> New -> Blueprint -> выбрать репозиторий.
+#
+# Стенд поднимается эфимерным SQLite + in-memory вектором + mock-LLM, поэтому
+# не требует внешних сервисов. AUTO_SEED=1 наполняет БД демо-данными при старте,
+# чтобы жюри сразу видело инцидент TechStore, а не пустые таблицы.
+#
+# ВАЖНО: free tier Render засыпает без трафика (холодный старт ~50 с). Для
+# защиты перед дедлайном лучше разово поднять план на активный веб-сервис.
+
+services:
+  - type: web
+    name: agentmyco
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite+aiosqlite:///./data/agentmyco.db
+      - key: VECTOR_STORE
+        value: memory
+      - key: EMBEDDING_BACKEND
+        value: hash
+      - key: LLM_BACKEND
+        value: mock
+      - key: AUTO_SEED
+        value: "1"
+      - key: AUTO_SEED_CONTEXTS
+        value: "200"
+      - key: ADMIN_API_KEY
+        # Демо-ключ стенда. Для продакшена заменить на секрет Render.
+        value: am_admin_demo-key
+      - key: CORS_ORIGINS
+        value: '["*"]'
+      - key: LOG_LEVEL
+        value: INFO
