@@ -1,4 +1,4 @@
-# AgentMyco demo video — script (EN)
+﻿# AgentMyco demo video — script (EN)
 
 **Goal:** in 4–5 minutes show the jury a working product, not slides.
 **Format:** 1920×1080, 30 fps, MP4 (H.264). Screen recording + voice-over.
@@ -15,9 +15,9 @@
 
 | Time | Shot | What we show | Voice-over |
 |---|---|---|---|
-| 0:00–0:15 | Title card + Incident dashboard | Slow zoom on the incident timeline | "I'm Borys Kravchenko, I'm building AgentMyco — an AI agent coordination platform for companies. It gives agents a shared context, routes tasks by capabilities and records every step in an immutable audit. I'll show how it works on a real incident. 47 delivery complaints in one hour. The support agent sees the problem. Analytics doesn't. Logistics is unaware. Usually this means two hours of manual coordination. AgentMyco closes such an incident in 25 minutes." |
+| 0:00–0:15 | Title card + Incident dashboard | Slow zoom on the incident timeline | "I'm Borys Kravchenko, I'm building AgentMyco — an AI agent coordination platform for companies. It gives agents a shared context, routes tasks by capabilities and records every step in an tamper-evident audit. I'll show how it works on a real incident. 47 delivery complaints in one hour. The support agent sees the problem. Analytics doesn't. Logistics is unaware. Usually this means two hours of manual coordination. AgentMyco closes such an incident in 25 minutes." |
 | 0:15–0:50 | Problem diagram / Agents page | Isolated agents, manual chats | "The problem is not that companies have too few agents. It's that agents are isolated: each has its own memory, its own data, its own vendor. Companies buy tools — and get a set of loners. People spend hours connecting them." |
-| 0:50–1:25 | Solution title + Context page | Four pillars, context publishing | "AgentMyco is a shared nervous system for the agent fleet. Shared semantic context, capability-based routing, access control, immutable audit. Any agent publishes a finding — any other agent finds it by meaning." |
+| 0:50–1:25 | Solution title + Context page | Four pillars, context publishing | "AgentMyco is a shared nervous system for the agent fleet. Shared semantic context, capability-based routing, access control, tamper-evident audit. Any agent publishes a finding — any other agent finds it by meaning." |
 | 1:25–2:45 | **Terminal: live run** | `python scripts/scenario_incident.py` (80 s = 35 s run + pause + zooms) | "Here is a live run. Three agents: support, analytics, operations. Support publishes a critical incident. Analytics and Ops search for evidence by meaning and return findings to the network. Then the only step that uses an LLM: the plan. Severity — critical. Required capabilities — logistics and communication. The router assembles the executors: Ops and Support, score 0.88. The task is completed, the resolution goes back to context." |
 | 2:45–3:20 | Second run / "second incident" block | Second incident starts with existing knowledge | "The key effect of the network: the second incident starts with the resolution of the first. You can replace the agent — the knowledge stays with the company. That's why this is infrastructure, not another chatbot." |
 | 3:20–3:55 | Audit dashboard + LLM degradation terminal | `degraded=True`, audit log | "If Ollama is unavailable, the loop doesn't break: a built-in fallback builds the plan, and the substitution is honestly visible in the audit log. Agent keys are hashed. Everything is local: data never leaves the perimeter. 255 automated tests; acceptance passes with the model switched off." |
@@ -30,13 +30,13 @@
 
 ## Full voice-over
 
-> I'm Borys Kravchenko, I'm building AgentMyco — an AI agent coordination platform for companies. It gives agents a shared context, routes tasks by capabilities and records every step in an immutable audit. I'll show how it works on a real incident.
+> I'm Borys Kravchenko, I'm building AgentMyco — an AI agent coordination platform for companies. It gives agents a shared context, routes tasks by capabilities and records every step in an tamper-evident audit. I'll show how it works on a real incident.
 >
 > 47 delivery complaints in one hour. The support agent sees the problem. Analytics doesn't. Logistics is unaware. Usually this means two hours of manual coordination. AgentMyco closes such an incident in 25 minutes.
 >
 > The problem is not that companies have too few agents. It's that agents are isolated: each has its own memory, its own data, its own vendor. Companies buy tools — and get a set of loners. People spend hours connecting them: chats, emails, meetings.
 >
-> AgentMyco is a shared nervous system for the agent fleet. Four pillars: shared semantic context, capability-based task routing, access control, and immutable audit. Any agent publishes a finding. Any other agent finds it by meaning. The platform decides who executes, and records every step.
+> AgentMyco is a shared nervous system for the agent fleet. Four pillars: shared semantic context, capability-based task routing, access control, and tamper-evident audit. Any agent publishes a finding. Any other agent finds it by meaning. The platform decides who executes, and records every step.
 >
 > Here is a live run. Three agents: support, analytics and operations. Support publishes a critical incident to shared context. Analytics and Ops search by meaning — and return findings to the network, not to their own memory. Then the only step that uses an LLM: it builds the plan. Severity — critical. Required capabilities — logistics and communication. The router assembles the executors itself: Ops agent and Support agent, score — 0.88. The task starts, the resolution returns to context. The loop is closed.
 >

@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent
 PARAGRAPHS_RU = [
     "Я — Борис Кравченко, я разрабатываю AgentMyco — платформу координации ИИ-агентов "
     "для компаний. Она даёт агентам общий контекст, распределяет задачи по компетенциям "
-    "и записывает каждый шаг в неизменяемый аудит. Покажу, как это работает на реальном "
+    "и записывает каждый шаг в tamper-evident журнал, где подмена заметна. Покажу, как это работает на реальном "
     "инциденте.",
     "47 жалоб на доставку за один час. Support-агент видит проблему. Аналитик — нет. "
     "Логист — не в курсе. Обычно это два часа ручной координации. "
@@ -32,7 +32,7 @@ PARAGRAPHS_RU = [
     "а получает набор одиночек. Люди тратят часы, чтобы свести их вместе: чаты, письма, совещания.",
     "AgentMyco — общая нервная система для парка агентов. Четыре столпа: общий "
     "семантический контекст, маршрутизация задач по компетенциям, права доступа и "
-    "неизменяемый аудит. Любой агент публикует находку. Любой другой находит её по смыслу. "
+    "tamper-evident аудит. Любой агент публикует находку. Любой другой находит её по смыслу. "
     "Платформа решает, кто исполнитель, и записывает каждый шаг.",
     "Смотрим живой прогон. Три агента: поддержка, аналитика и операции. "
     "Support публикует критический инцидент в общий контекст. Аналитик и операционист "
@@ -60,7 +60,7 @@ PARAGRAPHS_RU = [
 PARAGRAPHS_EN = [
     "I'm Borys Kravchenko, I'm building AgentMyco — an AI agent coordination platform "
     "for companies. It gives agents a shared context, routes tasks by capabilities and "
-    "records every step in an immutable audit. I'll show how it works on a real incident.",
+    "records every step in a tamper-evident audit. I'll show how it works on a real incident.",
     "47 delivery complaints in one hour. The support agent sees the problem. "
     "Analytics doesn't. Logistics is unaware. Usually this means two hours of manual "
     "coordination. AgentMyco closes such an incident in 25 minutes.",
@@ -68,7 +68,7 @@ PARAGRAPHS_EN = [
     "isolated: each has its own memory, its own data, its own vendor. Companies buy "
     "tools — and get a set of loners. People spend hours connecting them: chats, emails, meetings.",
     "AgentMyco is a shared nervous system for the agent fleet. Four pillars: shared "
-    "semantic context, capability-based task routing, access control, and immutable audit. "
+    "semantic context, capability-based task routing, access control, and tamper-evident audit. "
     "Any agent publishes a finding. Any other agent finds it by meaning. "
     "The platform decides who executes, and records every step.",
     "Here is a live run. Three agents: support, analytics and operations. "
