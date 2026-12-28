@@ -18,6 +18,7 @@ from agentmyco.services.agent_service import AgentService
 from agentmyco.services.audit_service import AuditService
 from agentmyco.services.context_service import ContextService
 from agentmyco.services.permission_service import PermissionService
+from agentmyco.services.task_service import TaskService
 from agentmyco.services.workflow_service import run_incident_workflow
 
 SPECS = [
@@ -204,6 +205,45 @@ class TestHappyPath:
         assert result.verification["independent"] is True
         assert result.verification["by"] == principals["Analytics Agent"].agent_id
 
+    async def test_task_recommended_when_no_action_tool(self, session) -> None:
+        """Нет инструмента под план: задача — рекомендация, а не completed."""
+
+        principals = await build_mesh(session)
+        support = await grant_submit(session, principals["Support Agent"])
+
+        # План требует только аналитику: инструмента действия (логистика/склад)
+        # нет, act пропускается — задача не должна закрываться как выполненная.
+        plan = (
+            '{"severity": "critical", "root_cause": "рост обращений в поддержку", '
+            '"actions": [{"title": "Проанализировать обращения", '
+            '"capability": "data_analysis"}], '
+            '"required_capabilities": ["data_analysis"], "confidence": 0.8}'
+        )
+
+        result = await run_incident_workflow(
+            session,
+            incident=INCIDENT,
+            reporter=support,
+            investigators=[principals["Analytics Agent"], principals["Ops Agent"]],
+            priority="critical",
+            llm=MockLLMClient(responder=lambda prompt: plan),
+        )
+
+        assert result.escalation is None
+        assert result.resolved
+        assert result.tool_call is None
+        assert result.verification is None
+        assert result.resolution is not None
+        assert result.resolution["action_performed"] is False
+        assert result.resolution["tool_call"] is None
+
+        task = await TaskService(session).get(result.task_id)
+        assert task.status == "recommended"
+
+        actions = {entry.action for entry in await AuditService(session).search(limit=200)}
+        assert "tool.call" not in actions
+        assert "task.result" in actions
+
     async def test_audit_chain_is_valid_after_workflow(self, session) -> None:
         principals = await build_mesh(session)
         support = await grant_submit(session, principals["Support Agent"])
@@ -228,11 +268,13 @@ class TestHappyPath:
         support = principals["Support Agent"]
         support = await grant_submit(session, support)
 
+        # Ops в расследовании: план получает логистику, действие выполняется,
+        # и в контекст уходит именно РЕШЕНИЕ (а не рекомендация).
         await run_incident_workflow(
             session,
             incident=INCIDENT,
             reporter=support,
-            investigators=[principals["Analytics Agent"]],
+            investigators=[principals["Analytics Agent"], principals["Ops Agent"]],
             priority="critical",
             llm=MockLLMClient(),
         )

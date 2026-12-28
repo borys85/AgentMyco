@@ -3,7 +3,7 @@
 [![CI](https://github.com/borys85/AgentMyco/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/borys85/AgentMyco/actions/workflows/ci.yml)
 
 Инфраструктурная платформа координации ИИ-агентов для enterprise: общий семантический
-контекст, маршрутизация задач по возможностям, RBAC и неизменяемый аудит.
+контекст, маршрутизация задач по возможностям, RBAC и tamper-evident аудит.
 
 **Не ещё один агент, а операционная система для парка агентов.**
 
@@ -204,7 +204,7 @@ python scripts/scenario_incident.py
 | `resolve` | исполнитель закрывает задачу, решение уходит в контекст (с унаследованными правами) | нет |
 | `escalate` | фиксирует причину эскалации в контексте и аудит-логе | нет |
 
-Инструменты — детерминированный цифровой двойник складской сети (`services/tool_service.py`):
+Инструменты — детерминированная демонстрационная среда складской сети (`services/tool_service.py`):
 `reallocate_load` перераспределяет 40% потока MSK-4 → Domodedovo (MSK-4 118% → 70.8%,
 Domodedovo 55% → 78.6%), `verify_capacity` проверяет, что ни один хаб не выше 100%.
 Оба вызова пишутся в аудит (`tool.call`, `tool.verify`), а `verify` выполняется агентом
@@ -296,7 +296,7 @@ LLM деградировала   : LLMUnavailableError: Ollama недоступ�
 | Демо-данные (seed)       | готово | `seed.py`, `scripts/seed.py` (5 агентов, 1000 контекстов, таймлайн инцидента) |
 | Запуск в Docker          | готово | `Dockerfile`, `docker-compose.yml`, CI-задача `docker-e2e` |
 | CORS + аудит зависимостей | готово | `config.py`, `main.py`, `make audit`          |
-| Тесты                    | 255 шт. | `tests/` (`pytest -q`)                      |
+| Тесты                    | 256 шт. | `tests/` (`pytest -q`)                      |
 
 ## API
 
@@ -443,7 +443,7 @@ scripts/measure_retrieval.py   Замер качества поиска
 scripts/migrate.py     Миграции из любого каталога (upgrade/downgrade/revision)
 scripts/seed.py        Демо-данные: 5 агентов + 1000 контекстов
 migrations/            Alembic: env.py + ревизии схемы (источник истины)
-tests/                 unit + integration (255 тестов)
+tests/                 unit + integration (256 тестов)
 ```
 
 ## Команды разработчика

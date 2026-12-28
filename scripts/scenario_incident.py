@@ -420,7 +420,7 @@ async def main() -> None:
                 print(f"    distance={hit['distance']:.3f}  {hit['content'][:64]}...")
 
             step(t("step5"))
-            # Цифровой двойник сети хабов общий на оба инцидента: эффект первого
+            # Демонстрационная среда сети хабов общая на оба инцидента: эффект первого
             # действия виден во втором (состояние «до/после» не сбрасывается).
             network = WarehouseTools()
             incident_text = INCIDENTS[LANG]

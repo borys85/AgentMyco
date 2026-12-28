@@ -119,7 +119,7 @@ def build_shots(language: str) -> list[dict]:
             "end": 49 if en else 56,
             "speed": speed,
             "captions": [
-                {"text": "255 tests" if en else "255 тестов", "at": 5 if en else 3, "dur": 5}
+                {"text": "256 tests" if en else "256 тестов", "at": 5 if en else 3, "dur": 5}
             ],
         },
         {"type": "card", "dur": 12, "lines": closing_lines},

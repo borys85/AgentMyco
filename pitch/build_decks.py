@@ -21,6 +21,7 @@ PRINT_PATCH = (
     "html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}"
     ".deck{gap:0!important;padding:0!important}.meta{display:none!important}"
     ".slide{page-break-after:always;break-after:page}"
+    "aside.notes{display:none!important}"
     ".slide:last-of-type{page-break-after:auto!important;break-after:auto!important}}"
     "</style></head>"
 )

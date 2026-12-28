@@ -59,7 +59,7 @@ def render() -> None:
         all_label = "All" if lang() == "en" else "Все"
         status_filter = st.selectbox(
             tr("Фильтр по статусу"),
-            [all_label, "pending", "routed", "in_progress", "completed", "failed"],
+            [all_label, "pending", "routed", "in_progress", "completed", "failed", "recommended"],
             key="task_status_filter",
         )
         filtered = (
@@ -102,6 +102,7 @@ def _status_icon(status: str) -> str:
         "in_progress": "🔧",
         "completed": "✅",
         "failed": "❌",
+        "recommended": "📋",
     }
     return icons.get(status, "❓")
 

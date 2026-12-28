@@ -356,7 +356,7 @@ class _Nodes:
 
         Инструмент подбирается по компетенциям плана: для логистики это
         перераспределение потока между хабами. Результат — фактическое изменение
-        состояния цифрового двойника (загрузка «до/после»), а не текст отчёта.
+        состояния демонстрационной среды (загрузка «до/после»), а не текст отчёта.
         """
 
         assignees = state.get("assignees") or []
@@ -517,6 +517,7 @@ class _Nodes:
 
         tool_call = state.get("tool_call")
         verification = state.get("verification") or {}
+        action_performed = tool_call is not None
         payload = {
             "severity": plan.severity,
             "root_cause": plan.root_cause,
@@ -524,7 +525,49 @@ class _Nodes:
             "hypotheses": plan.hypotheses,
             "tool_call": tool_call,
             "verification": verification or None,
+            "action_performed": action_performed,
         }
+
+        if tool_call is None:
+            # Действие выполнить нечем (нет инструмента или исполнителя с
+            # компетенцией): это сформированная рекомендация, а не выполненный
+            # инцидент. Задача не закрывается как completed — статус честно
+            # отражает исход, рекомендация публикуется в контекст.
+            finished = await self._tasks.submit_result(executor, task_id, "recommended", payload)
+            source_ids = [state.get("incident_id", "")]
+            source_ids.extend(str(item.get("context_id")) for item in state.get("evidence", []))
+            resolution_access = await self._inherited_access(source_ids, state)
+            actions_text = "; ".join(action.title for action in plan.actions[:3])
+            await self._contexts.publish(
+                executor,
+                ContextPublishRequest(
+                    content=_msg(
+                        state,
+                        f"РЕКОМЕНДАЦИЯ по инциденту {state.get('incident_id')}: "
+                        f"{plan.root_cause} — действие не выполнялось (нет инструмента), "
+                        "план для оператора: " + actions_text,
+                        f"RECOMMENDATION for incident {state.get('incident_id')}: "
+                        f"{plan.root_cause} — no action performed (no tool), operator plan: "
+                        + actions_text,
+                    ),
+                    category="resolution",
+                    priority=state.get("priority", "normal"),
+                    access_control=resolution_access,
+                ),
+            )
+            return {
+                "resolution": finished.result,
+                "trace": _traced(
+                    state,
+                    _msg(
+                        state,
+                        f"resolve: {executor.name} сформировал рекомендацию по задаче "
+                        f"{finished.id} (recommended, действие не выполнялось)",
+                        f"resolve: {executor.name} formed a recommendation for task "
+                        f"{finished.id} (recommended, no action performed)",
+                    ),
+                ),
+            }
 
         if verification and not verification.get("ok"):
             # Действие не подтверждено проверкой: задачу не закрываем как успех.

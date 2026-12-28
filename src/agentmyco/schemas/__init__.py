@@ -8,7 +8,10 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Priority = Literal["low", "normal", "high", "critical"]
-TaskStatus = Literal["pending", "routed", "in_progress", "completed", "failed"]
+# `recommended` — исход оркестратора, когда действие через инструмент выполнить
+# нечего (нет инструмента/исполнителя): сформирована рекомендация, а не выполненный
+# инцидент. Внешний исполнитель присылает только completed/failed.
+TaskStatus = Literal["pending", "routed", "in_progress", "completed", "failed", "recommended"]
 
 
 class ORMModel(BaseModel):
