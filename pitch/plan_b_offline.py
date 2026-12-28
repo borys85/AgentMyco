@@ -114,6 +114,8 @@ def bundle() -> None:
         "video-en.mp4",
         "video-ru.srt",
         "video-en.srt",
+        "video-demo-ru.mp4",
+        "video-demo-en.mp4",
         "VIDEO-SCRIPT-RU.md",
         "VIDEO-SCRIPT-EN.md",
         "PHASE4-PLAN.md",
@@ -150,9 +152,11 @@ def bundle() -> None:
         "Переменные для офлайна уже зашиты в `pitch/plan_b_offline.py`:\n"
         "`LLM_BACKEND=mock`, `EMBEDDING_BACKEND=hash`, `VECTOR_STORE=memory`.\n\n"
         "## Если подвёл ноутбук/проектор\n"
-        "Показать `video-ru.mp4` / `video-en.mp4` (4:05 / 3:50, с голосом и "
+        "Показать `video-ru.mp4` / `video-en.mp4` (4:09 / 4:02, с голосом и "
         "субтитрами `.srt`) с локального диска — звук и воспроизведение проверить "
-        "заранее на VLC. Черновики без голоса `*-draft.mp4` — только запасной вариант.\n\n"
+        "заранее на VLC. Короткое демо для регламента ≤ 2 мин — `video-demo-ru.mp4` "
+        "(2:00) / `video-demo-en.mp4` (1:52), без голоса, с плашками. Черновики без "
+        "голоса `*-draft.mp4` — только запасной вариант.\n\n"
         "## Резерв\n"
         "- Второй экземпляр этого комплекта — на флешку и в облако.\n"
         "- Заряженный ноутбук + переходники (HDMI/USB-C).\n",
