@@ -35,6 +35,12 @@ pitch/voice-*.wav
 pitch/video-*-draft.*
 pitch/_offline/
 
+# Исходники записи камеры (~600 МБ each) — в репозиторий не кладём;
+# финалы pitch-final-* собираются скриптом build_final_pitch.py
+pitch/camera-*.mp4
+pitch/_pitch_tmp_*/
+pitch/_check_*.png
+
 # Резервные копии истории (make backup кладёт файл вне репозитория;
 # правило страхует ручные запуски из корня проекта)
 *.bundle
