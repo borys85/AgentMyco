@@ -29,7 +29,7 @@ behind or run ahead, follow the slide change: the script is anchored to it.
 > isolated: each has its own memory, its own data, its own vendor. Support sees
 > the problem, Analytics doesn't know about it, logistics is unaware. People
 > connect them manually — chats, emails, meetings. One incident takes about two
-> hours of coordination alone, and losses reach a million rubles. This is the
+> hours of coordination alone, and losses reach ten thousand dollars. This is the
 > TechStore training scenario: forty-seven delivery complaints in one hour.
 
 ### 0:50–1:10 · Slide 3 — the fleet grows, connectivity doesn't
@@ -89,10 +89,10 @@ The demo has no voice, only captions. Narrate by sub-timecodes:
 ### 3:36–4:00 · Slide 7 — coordination economics A–E
 
 > Coordination economics — five modes of one incident. Manual: two hours and up
-> to a million in losses, experience is not retained. Single agent: no
+> to ten thousand dollars in losses, experience is not retained. Single agent: no
 > coordination, but no specialization either. Multiple agents via API: no RBAC,
-> audit or routing. AgentMyco: twenty-five minutes and about eight hundred
-> thousand in savings. And the repeat case: the network already knows the
+> audit or routing. AgentMyco: twenty-five minutes and about ten thousand dollars
+> in savings. And the repeat case: the network already knows the
 > resolution, so the next incident is faster. The numbers are an estimate for the
 > training scenario.
 
