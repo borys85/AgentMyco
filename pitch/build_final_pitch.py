@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
-from build_video import FFMPEG, H, W  # noqa: E402
+from build_video import FFMPEG  # noqa: E402
 
 #: Параметры PiP: размер окна камеры и отступ от края кадра.
 PIP_W, PIP_H = 400, 225
